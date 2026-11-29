@@ -1,0 +1,233 @@
+<section class="page" id="logica-panorama"><h2>Dónde vive la lógica</h2>
+<p>Toda la lógica del juego vive en <code class="ruta">server/juego/</code>. El cliente no decide reglas: manda intenciones y dibuja lo que el servidor le confirma. Por eso el servidor es <b>autoritativo</b> y toda la documentación de este capítulo es del lado del servidor.</p>
+<p>La lógica se organiza en cuatro capas que se pueden leer por separado:</p>
+<ul>
+<li><b>Recursos:</b> definiciones inmutables que se cargan una vez y comparten todas las partidas.</li>
+<li><b>Mundo:</b> el estado vivo de una partida y el router que reparte comandos y ticks.</li>
+<li><b>Controladores:</b> las reglas de cada feature, dueños de decidir qué hacer con un comando o un tick.</li>
+<li><b>Gestores y entidades:</b> las estructuras que guardan el estado de cada subsistema (sectores, objetos, cofres, animales, inventarios, cultivos).</li>
+</ul>
+<p>La salida de todo esto es una sola interfaz, <code>Notificador</code>. Ni los controladores ni los gestores saben que existe un socket.</p>
+</section>
+
+<section class="page" id="logica-recursos"><h2>RecursosDeJuego</h2>
+<p><code class="ruta">server/juego/recursos/recursos_de_juego.h</code> es un struct con todo lo que se carga una vez y no cambia mientras el servidor vive: los mapas TMX, sus configuraciones, el mapa inicial, la configuración de juego y de mercado, y los catálogos de ítems, cultivos, lotes, objetos y enemigos.</p>
+<p>La idea central es separar <b>definición</b> de <b>estado</b>. El catálogo dice que el trigo tarda tantos días, cuánto se apila y cuánto vale; el estado dice que en la casilla (12, 7) hay un trigo regado en el turno 2. El catálogo es igual para todas las partidas; el estado es de una sola.</p>
+<ul>
+<li><b>Se arma en <code>Servidor</code></b> antes de aceptar clientes. Si un nombre del TOML o un TMX está mal, el error aparece al arrancar y no en medio de una partida.</li>
+<li><b>Se comparte por <code>const&amp;</code></b>: cada <code>Mundo</code> referencia los mismos mapas y catálogos. No se copia el terreno ni las definiciones por partida.</li>
+<li><b>Es de solo lectura</b>: nada del juego modifica un recurso. Lo que cambia se guarda en el <code>Sector</code>, en el <code>Personaje</code> o en el gestor correspondiente.</li>
+</ul>
+<p>Esa separación es la que permite tener varias partidas activas sin duplicar datos estáticos y sin que una partida pueda corromper a otra.</p>
+</section>
+
+<section class="page" id="logica-controladores"><h2>Los controladores como concepto</h2>
+<p>Un controlador es una clase que resuelve <b>un recorte del juego</b>. Recibe referencias a lo que necesita y expone un contrato chico y repetido:</p>
+<ul>
+<li><code>bool atender(Personaje&amp;, const ComandoCliente&amp;)</code>: intenta consumir un comando. Devuelve <code>true</code> si era suyo; si devuelve <code>false</code>, <code>Mundo</code> prueba el siguiente.</li>
+<li><code>void actualizar()</code>: un paso de simulación por tick. Algunos no lo tienen porque no necesitan avanzar nada.</li>
+<li><code>void al_desconectarse(Personaje&amp;)</code>: limpia lo que el controlador tuviera asociado a ese jugador (un cofre abierto, una acción en curso, un puesto de mercado).</li>
+</ul>
+<p>El controlador <b>no es dueño</b> del estado compartido: opera sobre <code>GestorDeSectores</code>, el mapa de <code>Personaje</code>, <code>RecursosDeJuego</code> y <code>Notificador</code>. La excepción son los controladores que sí tienen estado propio, como <code>ControladorDeMazmorra</code>, <code>ControladorDelCentro</code>, <code>ControladorDeMercado</code>, <code>ControladorDeRegalos</code> y <code>ControladorDePosiciones</code>.</p>
+<p>La ventaja que suponen es que agregar un feature es agregar un controlador, un miembro en <code>Mundo</code> y una línea en <code>atender()</code> o <code>actualizar()</code>.</p>
+</section>
+
+<section class="page" id="logica-quien-es-quien"><h2>Responsabilidad de cada controlador</h2>
+<p>Los controladores de <code class="ruta">server/juego/controladores/</code> son:</p>
+<ul>
+<li><b><code>ControladorDeJugador</code></b>: <code>Moverse</code>, <code>SeleccionarRanuraDeLaBarra</code>, <code>MoverItemEntreRanuras</code> y <code>SolicitarInventario</code>. Es el que mueve el cuerpo del jugador dentro del sector.</li>
+<li><b><code>ControladorDelDia</code></b>: el reloj, el descanso, el OK, los desmayos, la lluvia, la estación y el cambio de día.</li>
+<li><b><code>ControladorDeCultivos</code></b>: el paso del tiempo de las plantas, los turnos de riego y el crecimiento al terminar el día.</li>
+<li><b><code>ControladorDelCentro</code></b>: los lotes del centro comunitario, las donaciones, los premios y el seguimiento de la pelea.</li>
+<li><b><code>ControladorDeAcciones</code></b>: <code>UsarItem</code> y <code>ConsultarCasilla</code>. Resuelve la casilla objetivo y prueba la cadena de acciones del juego.</li>
+<li><b><code>ControladorDeCofres</code></b>: <code>MoverItemConCofre</code>, <code>CerrarCofre</code> y el cierre automático cuando el jugador se aleja.</li>
+<li><b><code>ControladorDeDrops</code></b>: la recogida automática de ítems del piso y <code>SoltarItem</code>.</li>
+<li><b><code>ControladorDeMercado</code></b>: abrir y cerrar puestos, comprar y vender ítems y animales.</li>
+<li><b><code>ControladorDeMazmorra</code></b>: los niveles procedurales, la entrada, la escalera, la salida y el poblado de enemigos y cofres.</li>
+<li><b><code>ControladorDeEnemigos</code></b>: la persecución, los golpes, las llamas y el daño al jugador.</li>
+<li><b><code>ControladorDeTrampas</code></b>: los pinches que se activan por tiempo.</li>
+<li><b><code>ControladorDeRegalos</code></b>: enviar, abrir y rechazar regalos entre jugadores.</li>
+<li><b><code>ControladorDePosiciones</code></b>: las posiciones de todos para el mapa general del cliente.</li>
+</ul>
+<p>El orden de <code>Mundo::atender()</code> importa porque el primero que devuelve <code>true</code> gana. Por eso <code>HablarConNpc</code> va antes que todo y <code>ControladorDeAcciones</code> va antes que cofres y drops; así una misma tecla no la procesan dos sistemas.</p>
+</section>
+
+<section class="page" id="logica-gestores"><h2>Los gestores</h2>
+<p>Un gestor guarda y opera los datos de un subsistema. No decide la política del juego, eso lo hace el controlador. La división no esta perfectamente definida, pero la intuición es: el controlador dice <i>qué</i> pasa, el gestor dice <i>cómo se guarda</i>.</p>
+<ul>
+<li><b><code>GestorDeSectores</code></b>: dueño de todos los sectores. Es el único que sabe mover un personaje de un mapa a otro, y el que arma snapshots y difusiones.</li>
+<li><b><code>GestorDeNpcs</code></b>: rutinas, caminos, diálogos y obstáculos de los NPCs.</li>
+<li><b><code>GestorDeObjetos</code></b>: objetos colocados en un mapa, sus ids, sus colisiones y qué dejan al romperse.</li>
+<li><b><code>GestorDeCofres</code></b>: el contenido de cada cofre, indexado por el id del objeto cofre.</li>
+<li><b><code>GestorDeAnimales</code></b>: vacas y gallinas, sus rutinas, su producción y sus colisiones.</li>
+<li><b><code>GestorDeEnemigos</code></b> y <b><code>GestorDeTrampas</code></b>: enemigos y pinches de un sector.</li>
+<li><b><code>Jugadores</code></b>: los cuerpos de los jugadores dentro de un sector (posición, dirección, colisión).</li>
+</ul>
+</section>
+
+<section class="page fotos" id="logica-diag-capas"><h2>Cómo se conectan</h2>
+<figure class="shot" data-puml="capas-logica"><figcaption>Capas de la lógica de negocio del servidor</figcaption></figure>
+<p class="que-mirar"><code>Mundo</code> compone los controladores, los gestores y los personajes. Los controladores leen los recursos, operan sobre gestores y personajes, y emiten por el notificador. Los sectores son los dueños del estado mutable de cada mapa.</p>
+</section>
+
+<section class="page fotos" id="logica-diag-controladores"><h2>Controladores y estado compartido</h2>
+<figure class="shot" data-puml="clase-controladores"><figcaption>Patrón de dependencias de los controladores</figcaption></figure>
+<p class="que-mirar">Todos los controladores comparten el mismo esqueleto: referencias a <code>GestorDeSectores</code>, al mapa de <code>Personaje</code>, a los recursos y al notificador. Ninguno posee el mundo; solo lo operan.</p>
+</section>
+
+<section class="page" id="logica-mapa"><h2>Mapa y TMX</h2>
+<p><code class="ruta">server/juego/mapa/mapa.h</code> es el terreno de solo lectura que sale de un TMX. Guarda el tamaño, las propiedades de cada casilla, las colisiones, las transiciones, los lugares con nombre (<code>llegadas</code>), los puestos de mercado y los lotes del centro.</p>
+<p>El servidor y el cliente leen el <b>mismo</b> TMX, pero con objetivos distintos: el servidor necesita colisiones, transiciones y propiedades, mientras que el cliente necesita sprites y capas para dibujar. Por eso el mapa del servidor no tiene texturas y el del cliente no decide reglas.</p>
+<ul>
+<li><b><code>Transicion</code></b>: mapa destino, casilla de respaldo y nombre de llegada. Si el destino tiene esa llegada, se usa; si no, se usa la casilla.</li>
+<li><b><code>Puesto</code></b>: zona de clic, id de puesto, casilla de atención y NPC. Lo usa el mercado.</li>
+<li><b><code>LoteDelMapa</code></b>: zona de clic y clave del lote. Lo usa el centro comunitario.</li>
+</ul>
+<p>El mapa se carga una vez en <code>RecursosDeJuego</code>. Si el jugador eligió un mundo del editor, <code>GestorDeSectores</code> carga una copia personalizada en la sesión y la usa en lugar de la base.</p>
+</section>
+
+<section class="page" id="logica-sector"><h2>Sector: mapa y estado vivo</h2>
+<p>Un <code>Sector</code> no es un mapa. Es <b>un mapa más todo lo que vive en él durante una partida</b>. El mapa es inmutable y compartido; el sector es mutable y de una sola partida.</p>
+<p>Existe por tres razones concretas:</p>
+<ul>
+<li><b>No copiar el terreno:</b> el <code>Sector</code> referencia <code>const Mapa&amp;</code>. Si cada partida copiara el TMX, con diez partidas habría diez copias de los mismos tiles.</li>
+<li><b>Aislar sistemas:</b> cada sector tiene su propia tierra tratada, huerta, objetos, drops, cofres, enemigos, trampas, animales y cuerpos de jugadores. Lo que pasa en la mazmorra no toca la granja.</li>
+<li><b>Dar un alcance natural a los avisos:</b> <code>Sector::avisar()</code> manda el evento solo a los jugadores de ese mapa. Nos pareció la forma más barata de no inundar a todos con cambios locales.</li>
+</ul>
+<p>El <code>GestorDeSectores</code> es el único que mueve personajes entre sectores. Ningún otro sistema repite esa lógica. Si hay que trasladar, se llama al gestor y él quita el cuerpo de un sector, lo pone en el otro, manda el snapshot y difunde.</p>
+</section>
+
+<section class="page" id="logica-movimiento"><h2>Movimiento de los jugadores</h2>
+<p>El cliente manda <code>Moverse{horizontal, vertical}</code> con ejes <code>i8</code> en <code>-1</code>, <code>0</code> o <code>1</code>. No manda posiciones sino que manda intención. El servidor es el que decide cuánto y cómo se mueve.</p>
+<p><code>ControladorDeJugador::mover()</code> busca el <code>Sector</code> del jugador y llama a <code>Sector::jugadores.moverse(id, horizontal, vertical)</code>. <code>Jugadores</code> guarda la intención y, en cada <code>actualizar()</code>, avanza el cuerpo con colisiones y velocidad. Si el jugador tiene un cofre abierto, la intención se fuerza a cero.</p>
+<ul>
+<li><b>Velocidad:</b> sale de la configuración y se multiplica por <code>Personaje::multiplicador_de_velocidad()</code>. Con 10% de energía o menos, camina a la mitad; <code>Mundo::ajustar_velocidad_por_energia()</code> lo revisa cada tick.</li>
+<li><b>Dirección:</b> el movimiento actualiza <code>mirando</code> y <code>camina</code>, que el cliente usa para elegir el sprite.</li>
+<li><b>Transiciones:</b> después de mover, <code>Mundo::resolver_transiciones_automaticas()</code> revisa quién pisó una zona que no pide clic. Las que piden clic se resuelven con <code>AccionUsarTransicion</code>.</li>
+<li><b>Difusión:</b> <code>difundir_jugadores()</code> compara la lista actual con la última enviada y solo manda <code>JugadoresEnSector</code> si cambió.</li>
+</ul>
+</section>
+
+<section class="page" id="logica-drops"><h2>Drops</h2>
+<p>Un <code>Drop</code> es un ítem tirado en una casilla de un sector. Tiene id, tipo, cantidad, calidad y posición. Vive en <code>Drops</code>, dentro del <code>Sector</code>, y no sabe quién lo recoge ni cómo avisar: solo guarda y transfiere a un <code>Inventario</code>.</p>
+<p>Los drops aparecen por muchas vías: picar una piedra, cosechar, ordeñar, recoger huevos, romper un cofre o soltar un ítem de la barra. <code>Sector::soltar()</code> valida la casilla y avisa con <code>DropAparecido</code> a los jugadores del sector.</p>
+<ul>
+<li><b>Recogida automática:</b> <code>ControladorDeDrops::actualizar()</code> recorre los jugadores conectados y, para cada uno, busca drops cerca. Si el stack no entra completo, no toca nada y el drop queda para otro.</li>
+<li><b>Soltar:</b> <code>SoltarItem</code> saca un ítem de la barra y lo deja en el piso.</li>
+</ul>
+</section>
+
+<section class="page" id="logica-acciones"><h2>Acciones del jugador</h2>
+<p>Casi todo lo que el jugador hace con las manos pasa por <code>UsarItem</code>. El cliente manda la casilla objetivo y el modo (principal o secundario); el servidor resuelve qué hay ahí y qué corresponde hacer.</p>
+<p><code>ControladorDeAcciones</code> valida que la casilla esté al alcance, arma un <code>ContextoDeAccion</code> y recorre un vector de <code>Accion</code>. Ejecuta la primera que <code>aplica()</code> y <code>ejecutar()</code> devuelve <code>true</code>. Las acciones son:</p>
+<ul>
+<li><code>AccionTratarTierra</code> (pala), <code>AccionPicar</code> (pico), <code>AccionRegar</code> (regadera), <code>AccionPlantar</code> (semilla), <code>AccionCosechar</code>.</li>
+<li><code>AccionAtacar</code> (espada), <code>AccionColocar</code> (cofre o mueble), <code>AccionGirarMueble</code>.</li>
+<li><code>AccionInteractuarCofre</code>, <code>AccionInteractuarMercado</code>, <code>AccionAbrirLote</code>, <code>AccionOrdeniarVaca</code>, <code>AccionDormir</code>, <code>AccionUsarTransicion</code>.</li>
+</ul>
+<p>Cada acción declara <code>tipo()</code>, <code>aplica()</code>, <code>ejecutar()</code>, <code>duracion_en_ticks()</code> y <code>modifica_inventario()</code>. La duración se guarda en el <code>Personaje</code> (<code>accion_actual</code>, <code>ticks_restantes_accion</code>) y <code>ControladorDeAcciones::actualizar()</code> la descuenta; el cliente usa esos datos para animar. Las acciones de herramientas y riego se difunden a los demás con <code>se_anima()</code>.</p>
+<p><code>ConsultarCasilla</code> usa la misma cadena de acciones para responder qué se marcaría en el piso, sin ejecutar nada. Así el cliente pinta exactamente lo que el servidor haría.</p>
+</section>
+
+<section class="page" id="logica-inventario"><h2>Inventario e ítems</h2>
+<p><code>CatalogoDeItems</code> define cada <code>TipoItem</code> con su nombre, categoría, máximo apilable, si se puede eliminar, cantidad inicial y precio de venta. Es la regla general; no hay una clase por ítem.</p>
+<p><code>Inventario</code> es un contenedor de capacidad fija. Sabe apilar por tipo y calidad, agregar, quitar, mover entre ranuras, transferir a otro inventario y eliminar. Las cantidades siguen una regla simple: <code>0</code> o más de lo que hay significa “todo el stack”.</p>
+<ul>
+<li><b><code>Personaje</code></b> es dueño de su inventario, su ranura activa, sus monedas, su vida y energía, su buzón y su última cama. El cuerpo no guarda nada de eso.</li>
+<li><b>Los ítems iniciales</b> salen del catálogo (<code>cantidad_inicial</code>) la primera vez que el jugador entra. Si vuelve, conserva lo que tenía.</li>
+<li><b>El cliente recibe la barra completa</b> con <code>ActualizacionInventario</code>. No manda “tengo tal ítem”: el servidor siempre valida contra su propio inventario.</li>
+<li><b>Las herramientas no se apilan ni se tiran</b>; los cultivos llevan calidad; los colocables se gastan al poner un objeto.</li>
+</ul>
+</section>
+
+<section class="page" id="logica-cofres"><h2>Cofres</h2>
+<p>Un cofre es un <code>ObjetoDelMundo</code> con <code>TipoObjeto::COFRE</code> más un inventario de 30 ranuras guardado en <code>GestorDeCofres</code>, indexado por el id del objeto.</p>
+<p>Abrir y cerrar es una interacción con la mano vacía y la resuelve <code>AccionInteractuarCofre</code>. Mover ítems es otra cosa: la maneja <code>ControladorDeCofres</code> con <code>MoverItemConCofre</code> y <code>CerrarCofre</code>.</p>
+<ul>
+<li><b>Transferencia atómica:</b> <code>Inventario::transferir_a()</code> mueve solo si todo entra en la ranura destino. Si no, no cambia nada. <code>transferir_a_la_primera_ranura()</code> elige un stack compatible o una ranura vacía.</li>
+<li><b>Cierre automático:</b> en cada tick, el controlador verifica que el cofre siga existiendo, en el mismo sector y a una casilla adyacente (diagonales incluidas). Si el jugador se aleja, cambia de mapa o alguien rompe el cofre, se cierra y se avisa.</li>
+<li><b>Destrucción:</b> si se rompe el cofre, <code>GestorDeCofres::retirar_contenido()</code> devuelve las ranuras y el que rompió las tira al piso.</li>
+<li><b>Persistencia:</b> el contenido se guarda en <code>DatosCofreGuardado</code> y se recarga al retomar.</li>
+</ul>
+</section>
+
+<section class="page" id="logica-dia"><h2>Día, tiempo y cultivos</h2>
+<p><code>Reloj</code> convierte ticks en día, hora, minuto, estación y año. No sabe de jugadores ni de red. Con la configuración por defecto, un día dura 14 minutos reales y cada 10 minutos de juego se avisa la hora.</p>
+<p><code>ControladorDelDia</code> es el dueño del ciclo: avanza el reloj, avisa la hora a todos, sortea la lluvia, maneja el descanso y el OK, desmaya a quien se queda sin vida o energía, y a las 2 am frena el reloj y obliga a todos a dar el OK. Cuando todos están listos, cierra el día, despierta a los jugadores y arranca el día siguiente.</p>
+<ul>
+<li><b>Dormir:</b> <code>AccionDormir</code> pregunta si la cama está libre y al alcance; <code>ControladorDelDia::acostar()</code> ubica al jugador en el medio de la cama.</li>
+<li><b>Despertar:</b> el que durmió en cama recupera vida y energía al máximo; el que se desmayó recupera la mitad y aparece al lado de su última cama.</li>
+<li><b>Mazmorra:</b> al terminar el día, el controlador saca a los jugadores que quedaron adentro.</li>
+</ul>
+<p><code>ControladorDeCultivos</code> mira la hora y la lluvia. Cuando cambia el turno de riego, abre o cierra el pedido de agua; al terminar el día, <code>Huerta</code> hace crecer lo que no tuvo faltas. La tierra tratada vive en <code>TierraTratada</code>, y cada cambio se avisa como <code>TierraCambiada</code> solo a los del sector.</p>
+</section>
+
+<section class="page" id="logica-npcs-chat"><h2>NPCs y chat</h2>
+<p>Los NPC viven solo en el servidor. <code>GestorDeNpcs</code> les asigna una rutina según el día, los mueve por un mapa de caminos, los coloca como obstáculos en cada <code>Sector</code> y publica su estado para que el cliente los dibuje. El cliente nunca decide dónde está un NPC.</p>
+<p><code>Mundo::hablar_con_npc()</code> verifica que el jugador esté cerca, le pide el diálogo al gestor (que elige el texto según el día y la hora) y manda <code>DialogoNpc</code> solo a ese jugador. Los diálogos no se guardan.</p>
+<p>El chat es <code>ChatDePartida</code>, vive dentro de la sesión y corre en su mismo hilo. No guarda historial: un jugador solo recibe lo que se envía mientras está conectado.</p>
+<ul>
+<li><b>Global:</b> un mensaje normal se manda a todos con <code>a_todos</code>.</li>
+<li><b>Privado:</b> <code>@nombre texto</code> se manda solo al emisor y al destinatario.</li>
+<li><b>Comandos:</b> <code>/comando</code> se resuelve contra una lista de <code>ComandoDeChat</code>; los cheats de animales, día, energía, semillas, etc. son comandos de este sistema.</li>
+<li><b>Sistema:</b> las altas, bajas y respuestas automáticas se mandan como <code>MensajeDeChat::del_sistema</code>.</li>
+</ul>
+</section>
+
+<section class="page" id="logica-mazmorra"><h2>Mazmorra, minerales y enemigos</h2>
+<p>La mazmorra es el sistema más procedural. <code>ControladorDeMazmorra</code> elige los niveles al arrancar, los puebla cuando entra el primer jugador y resuelve las transiciones especiales (entrada, escalera, salida). La geografía de cada nivel no cambia durante la partida, pero el contenido se vuelve a sortear cuando la mazmorra queda vacía.</p>
+<ul>
+<li><b><code>Mazmorra</code></b> guarda los niveles y en cuál está cada jugador. <code>entrar()</code>, <code>bajar()</code>, <code>ir_a_nivel()</code> y <code>salir()</code> son sus operaciones.</li>
+<li><b>Poblado:</b> el controlador reparte enemigos, pinches, minerales y cofres en casillas válidas, lejos de la entrada y de la escalera.</li>
+<li><b>Minerales:</b> son objetos del mundo (<code>GestorDeObjetos</code>) que se rompen con el pico y dejan ítems. No son una entidad aparte.</li>
+<li><b>Enemigos:</b> <code>GestorDeEnemigos</code> sabe perseguir y atacar; <code>ControladorDeEnemigos</code> aplica el daño al <code>Personaje</code>, avisa con <code>EnemigoActualizado</code> y maneja las llamas de las calaveras.</li>
+<li><b>Trampas:</b> <code>ControladorDeTrampas</code> avanza el ciclo de los pinches y lastima a quien esté encima.</li>
+</ul>
+<p>La espada se usa con <code>AccionAtacar</code>: gasta energía, multiplica el daño según la vida y avisa al centro comunitario para los logros de pelea.</p>
+</section>
+
+<section class="page" id="logica-centro"><h2>Centro comunitario</h2>
+<p>El centro es un estado compartido por todos los jugadores de la partida. <code>CentroComunitario</code> guarda cuánto se aportó a cada lote, cuáles se completaron y si ya están todos. <code>CatalogoDeLotes</code> define qué pide cada uno y qué premio da.</p>
+<p><code>ControladorDelCentro</code> es el que habla con el jugador:</p>
+<ul>
+<li><b>Abrir un lote:</b> <code>AccionAbrirLote</code>, con clic derecho sobre su lugar en el mapa.</li>
+<li><b>Donar ítems:</b> saca del inventario lo que el lote acepta y lo suma al estado.</li>
+<li><b>Donar monedas:</b> cobra al jugador y completa el lote si alcanza.</li>
+<li><b>Premios:</b> semillas al buzón, monedas, animales para la granja, mejora de vida y energía, o descuento en el mercado. Se reparten a todos los que ya estaban en la partida, estén conectados o no.</li>
+<li><b>Final:</b> al completar el último lote, la puerta del pueblo lleva al centro arreglado, se manda <code>CentroTerminado</code> una sola vez y se pide guardar la partida.</li>
+</ul>
+<p>También sigue la pelea de cada jugador en la mazmorra para cumplir los logros del lote de pelea. Ese seguimiento es la razón por la que <code>ControladorDeEnemigos</code> y <code>AccionAtacar</code> le avisan cada muerte y cada golpe.</p>
+</section>
+
+<section class="page" id="logica-mercado-animales"><h2>Mercado y animales</h2>
+<p><code>ControladorDeMercado</code> maneja los puestos que el TMX marca como <code>Puesto</code>. Cada puesto tiene un id, un horario y un catálogo; el jugador lo abre con una acción y opera con <code>ComprarEnMercado</code>, <code>VenderEnMercado</code>, <code>ComprarAnimalMercado</code> y <code>VenderAnimalMercado</code>.</p>
+<ul>
+<li><b>Precios:</b> salen de la configuración y del catálogo. Si el centro completó el lote de dinero, rige la oferta del día siguiente.</li>
+<li><b>Horario:</b> <code>puede_entrar()</code> impide entrar al mapa del mercado fuera de horario; <code>avisar_mercado_cerrado()</code> le dice al jugador por qué no puede pasar.</li>
+<li><b>Animales:</b> comprar o vender un animal modifica la granja a través de <code>GestorDeAnimales</code>. El animal comprado aparece en la casilla libre más cercana al centro del mapa, y el vendido es el último que se agregó.</li>
+</ul>
+<p><code>GestorDeAnimales</code> guarda vacas y gallinas, les da rutinas por hora, las mueve con colisiones, produce leche y huevos, y expone un resumen (<code>ResumenAnimalesGranja</code>) que <code>Mundo</code> difunde solo cuando cambia. Ordeñar es una acción ylos huevos aparecen como drops y se recogen como cualquier otro ítem.</p>
+</section>
+
+<section class="page" id="logica-regalos-posiciones"><h2>Regalos y posiciones</h2>
+<p><code>ControladorDeRegalos</code> conecta a los jugadores entre sí. Un regalo sale de la barra del que lo manda y queda en el buzón del destinatario, esté conectado o no, hasta que lo abre. Recién ahí pasa a su inventario. Las herramientas y la cama no se pueden regalar.</p>
+<ul>
+<li><b><code>EnviarRegalo</code></b>: valida que el ítem se pueda regalar y lo mueve al buzón del destinatario.</li>
+<li><b><code>AbrirRegalos</code></b>: pasa los pendientes al inventario, si entran.</li>
+<li><b><code>RechazarRegalo</code></b>: devuelve el regalo al buzón de quien lo mandó.</li>
+<li><b>Lista de jugadores:</b> al conectarse o desconectarse alguien, se avisa a todos con <code>JugadoresDeLaPartida</code>.</li>
+</ul>
+</section>
+
+<section class="page" id="logica-cierre"><h2>Cómo se conecta todo</h2>
+<p>Adjuntamos un ejemplo que muestra la arquitectura completa. El jugador usa el pico sobre una piedra en la mazmorra:</p>
+<ol>
+<li><code>VistaPartida</code> manda <code>UsarItem</code> con la casilla del mouse.</li>
+<li><code>SesionDePartida::recibir()</code> lo encola; el tick lo saca y <code>Mundo::atender()</code> lo pasa a <code>ControladorDeAcciones</code>.</li>
+<li>La cadena de acciones encuentra <code>AccionPicar</code>, valida el alcance y llama a <code>Sector::golpear_objeto()</code>.</li>
+<li><code>GestorDeObjetos</code> acumula el golpe y, si se rompe, devuelve el producto. El <code>Sector</code> avisa con <code>ObjetoRetirado</code> y <code>ControladorDeAcciones</code> deja el drop con <code>Sector::soltar()</code>.</li>
+<li>El drop se difunde a los del sector; en el próximo tick, <code>ControladorDeDrops</code> se lo da al jugador si le entra en el inventario.</li>
+<li>El inventario actualizado vuelve como <code>ActualizacionInventario</code>; el cliente redibuja la barra y el piso.</li>
+</ol>
+<p>Acá aparecen todas las capas: recurso (catálogo de objetos), estado (sector y personaje), regla (acción y controlador), salida (notificador) y red (cola y emisor). Cada una se puede cambiar sin reescribir las otras.</p>
+</section>
