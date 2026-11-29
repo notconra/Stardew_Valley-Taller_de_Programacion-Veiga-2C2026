@@ -1,0 +1,23 @@
+<section class="page" id="vision-que-documenta"><h2>Qué documenta este libro</h2>
+<p>Este libro explica <b>cómo está construido</b> el proyecto: qué piezas existen, cómo se comunican, qué hilos corren y por qué se tomaron ciertas decisiones.
+<p>El recorrido va de lo general a lo particular: primero la arquitectura y la concurrencia, después el lobby, la partida, la lógica de negocio, el cliente y el editor. Al final están el protocolo, los formatos de archivo y la configuración.</p>
+</section>
+
+<section class="page" id="vision-proyecto"><h2>El proyecto</h2>
+<p>Es un clon reducido y <b>multijugador</b> de Stardew Valley. Un servidor autoritativo mantiene el mundo y varios clientes se conectan para jugar la misma partida.</p>
+<p>El juego incluye granja, pueblo, mercado, mazmorra, centro comunitario, cultivos, animales, combate, inventario, chat y ciclo de día y noche.</p>
+<p>Hay <b>tres ejecutables</b>: el servidor, el cliente y el editor de mapas. Los tres comparten un núcleo de código común con el protocolo, los mensajes, los sockets, las colas y la lectura de TMX.</p></section>
+
+<section class="page fotos" id="vision-arquitectura"><h2>Arquitectura global</h2>
+<figure class="diagrama" data-src="arquitectura-global"><figcaption>Los tres binarios y los archivos que comparten</figcaption></figure>
+<p class="que-mirar"> El cliente nunca decide reglas: solo manda intenciones y dibuja lo que recibe. El servidor concentra el estado y la simulación, y el editor alimenta los mundos que el servidor carga al crear una partida.</p></section>
+
+<section class="page" id="vision-stack"><h2>Stack y decisiones</h2>
+<table><tr><th>Pieza</th><th>Uso</th></tr>
+<tr><td>C++20 + CMake</td><td>Base del servidor, cliente, editor y tests.</td></tr>
+<tr><td>Qt6 Widgets</td><td>Lobby del cliente y editor de mapas.</td></tr>
+<tr><td>SDL2 (+ image, mixer, ttf)</td><td>Vista de la partida, HUD, audio y entrada.</td></tr>
+<tr><td>toml++ / tinyxml2</td><td>Configuración TOML y mapas TMX de Tiled.</td></tr>
+<tr><td>Sockets POSIX + hilos</td><td>Red TCP y concurrencia con colas bloqueantes.</td></tr>
+<tr><td>GoogleTest</td><td>Tests, hoy centrados en el protocolo.</td></tr></table>
+<p><b>El servidor es la autoridad</b>, el cliente es un espejo; <b>cada partida activa tiene su propio hilo</b> de simulación; los hilos se comunican con <b>colas MPMC</b>; y el protocolo es <b>binario y propio</b>, con un catálogo cerrado de mensajes.</p></section>
