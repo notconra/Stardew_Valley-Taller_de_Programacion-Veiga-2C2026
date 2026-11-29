@@ -1,110 +1,99 @@
+<!-- cap: Red y concurrencia | icono: empezar.png -->
 <section class="page" id="red-panorama"><h2>De punta a punta</h2>
-<p>Tanto el cliente como el servidor dividen la red en <b>dos hilos por conexión</b>: uno que solo lee del socket y otro que solo escribe. Entre esos hilos y el resto del programa se interponen colas bloqueantes <code>Queue&lt;T&gt;</code>.</p>
+<p>El proyecto son dos procesos que hablan por TCP: el <b>cliente</b> y el <b>servidor</b>. Cada uno resuelve la red con la misma idea: <b>dos hilos por conexión</b>, uno que solo lee del socket y otro que solo escribe, y colas bloqueantes <code>Queue&lt;T&gt;</code> entre esos hilos y el resto del programa.</p>
 
-<p>Leer y escribir en paralelo sobre un mismo socket TCP es seguro en POSIX y evita tener que multiplexar con <code>poll</code>/<code>select</code> un socket que solo atiende un extremo. Además, el protocolo recibe una interfaz abstracta <code class="ruta">common/isocket.h</code> → <code>ISocket</code> que implementamos para poder inyectar sockets falsos en los tests del protocolo sin depender de red real.</p>
+<p>El protocolo recibe la interfaz <code>ISocket</code> en vez de un socket concreto. Eso permite inyectar un socket falso en los tests del protocolo sin abrir puertos reales. La implementación real está en <code>Socket</code>; el resto del código solo conoce la interfaz.</p>
 </section>
 
 <section class="page" id="red-primitivas"><h2>Hilos y colas base</h2>
 <p>Toda la concurrencia propia apoya sobre dos bloques de <code class="ruta">common/</code>:</p>
 <ul>
-<li><code class="ruta">common/thread.h</code> → <code>Thread</code>: envuelve <code>std::thread</code> detrás de <code>Runnable</code> (<code>start()</code>, <code>join()</code>, <code>stop()</code>, <code>is_alive()</code>). Su método <code>Thread::main()</code> captura cualquier excepción de <code>run()</code> para que un fallo en un hilo secundario no aborte el proceso entero, y marca <code>_is_alive = false</code> al salir. Como <code>stop()</code> solo baja <code>_keep_running</code>, las subclases deben desbloquear manualmente las esperas (por ejemplo cerrando el socket o la cola).</li>
-<li><code class="ruta">common/queue.h</code> → <code>Queue&lt;T&gt;</code>: cola MPMC protegida por un <code>std::mutex</code> y dos <code>std::condition_variable</code> (<code>is_not_empty</code> e <code>is_not_full</code>). Expone <code>push()</code>/<code>pop()</code> bloqueantes y <code>try_push()</code>/<code>try_pop()</code> no bloqueantes. Al invocar <code>close()</code>, despierta a todos los hilos; los consumidores terminan de vaciarla y luego reciben <code>ClosedQueue</code> como señal limpia de fin.</li>
+<li><code class="ruta">common/thread.h</code> → <code>Thread</code>: envuelve <code>std::thread</code> detrás de <code>Runnable</code> (<code>start()</code>, <code>join()</code>, <code>stop()</code>, <code>is_alive()</code>). <code>Thread::main()</code> captura cualquier excepción de <code>run()</code> para que un fallo en un hilo secundario no aborte el proceso, y marca <code>_is_alive = false</code> al salir. Como <code>stop()</code> solo baja <code>_keep_running</code>, cada subclase debe desbloquear su espera: cerrar la cola, cortar el socket o despertar la condición.</li>
+<li><code class="ruta">common/queue.h</code> → <code>Queue&lt;T&gt;</code>: cola MPMC protegida por un <code>std::mutex</code> y dos <code>std::condition_variable</code>. Expone <code>push()</code>/<code>pop()</code> bloqueantes y <code>try_push()</code>/<code>try_pop()</code> no bloqueantes. Al llamar <code>close()</code> despierta a todos; los consumidores terminan de vaciarla y después reciben <code>ClosedQueue</code> como señal limpia de fin.</li>
 </ul>
+<p>Esa distinción entre <code>push()</code> y <code>try_push()</code> es una decisión de diseño que reaparece en todo el libro: el lobby puede esperar, pero el tick de una partida nunca puede quedarse dormido esperando a un cliente.</p>
 </section>
 
 <section class="page" id="red-arranque-srv"><h2>Arranque del servidor</h2>
-<p>El ciclo de vida del servidor arranca con la clase <code>Servidor</code>, que construye en orden los recursos compartidos de lectura (<code>RecursosDeJuego</code>), el registro global (<code>AdministradorDePartidas</code>) y el (<code>Aceptador</code>).</p>
-<p>Luego <code>ejecutar()</code> llama <code>aceptador.start()</code> y deja el hilo principal bloqueado leyendo <code>std::cin</code> hasta recibir <code>"q"</code> (o fin de entrada). Al salir, llama <code>aceptador.detener()</code> y <code>aceptador.join()</code>.</p>
-<p><code>Aceptador::run()</code> ejecuta un bucle de <code>accept()</code> bloqueante. Cada vez que entra un cliente, llama primero a <code>liberar_conexiones_terminadas()</code> (que destruye las conexiones donde <code>!esta_viva()</code>) y agrega una nueva <code>ConexionConCliente</code> al final de <code>std::list&lt;ConexionConCliente&gt;</code>.
+<p>El ciclo de vida arranca en <code>Servidor</code>, que construye en orden los recursos compartidos de lectura (<code>RecursosDeJuego</code>), el registro global (<code>AdministradorDePartidas</code>) y el <code>Aceptador</code>. Si un mapa o un catálogo del TOML está mal, el servidor falla <b>antes</b> de aceptar clientes.</p>
+<p>Después <code>Servidor::ejecutar()</code> llama <code>aceptador.start()</code> y deja el hilo principal bloqueado leyendo <code>std::cin</code> hasta recibir <code>"q"</code> o fin de entrada. Al salir llama <code>aceptador.detener()</code> y <code>aceptador.join()</code>.</p>
+<p><code>Aceptador::run()</code> ejecuta un bucle de <code>accept()</code> bloqueante. Cada vez que entra un cliente llama primero a <code>liberar_conexiones_terminadas()</code> que destruye las conexiones donde <code>!esta_viva()</code> y agrega una nueva <code>ConexionConCliente</code> al final de una <code>std::list</code>.</p>
 </section>
 
 <section class="page fotos" id="red-diag-hilos-srv"><h2>Hilos del servidor</h2>
 <figure class="shot" data-puml="hilos-servidor"><figcaption>Hilos y colas del proceso servidor</figcaption></figure>
-<p class="que-mirar">El hilo <code>Aceptador</code> crea un par receptor/emisor por cliente. En el lobby, el receptor encola eventos directo en <code>cola_eventos</code>; dentro de una partida, la simulación (<code>SesionDePartida</code>) usa <code>try_push</code> para no frenar el tick si un cliente se atrasa.</p>
+<p class="que-mirar">El <code>Aceptador</code> crea un par receptor/emisor por cliente. En el lobby el receptor encola eventos directo en <code>cola_eventos</code>; dentro de una partida, la simulación usa <code>try_push</code> para no frenar el tick si un cliente se atrasa.</p>
 </section>
 
 <section class="page" id="red-conexion-cliente"><h2>Conexión por cliente</h2>
 <p>En el servidor, <code>ConexionConCliente</code> agrupa todo lo que pertenece a un cliente conectado: <code>Socket</code>, <code>ProtocoloServidor</code>, <code>Queue&lt;EventoServidor&gt; cola_eventos</code>, <code>ContextoDeCliente</code>, <code>GestorDeComandos</code>, <code>EmisorDeEventos</code> y <code>ReceptorDeComandos</code>.</p>
-<p>El orden de arranque en <code>arrancar_hilos()</code> cuida la seguridad ante excepciones, porque inicia primero <code>emisor</code>; si falla <code>receptor.start()</code>, llama a <code>cerrar()</code> y hace <code>emisor.join()</code> antes de propagar el error para no destruir el objeto con un hilo vivo.</p>
+<p>El orden de <code>arrancar_hilos()</code> cuida la seguridad ante excepciones: inicia primero el emisor; si falla <code>receptor.start()</code>, llama a <code>cerrar()</code> y hace <code>emisor.join()</code> antes de propagar el error, para no destruir el objeto con un hilo vivo.</p>
 <ul>
-<li><code>ReceptorDeComandos::run()</code>: lee comandos en bucle con <code>ProtocoloServidor::recibir_comando()</code> y los entrega a <code>GestorDeComandos::manejar_comando()</code>.</li>
-<li><code>EmisorDeEventos::run()</code>: extrae de <code>cola_eventos.pop()</code> y los serializa con <code>ProtocoloServidor::enviar_evento()</code>.</li>
+<li><code>ReceptorDeComandos::run()</code>: lee comandos en bucle con <code>ProtocoloServidor::recibir_comando()</code> y los entrega a <code>GestorDeComandos::manejar_comando()</code>. Es el único hilo que ejecuta la máquina de estados de esa conexión.</li>
+<li><code>EmisorDeEventos::run()</code>: extrae de <code>cola_eventos.pop()</code> y serializa con <code>ProtocoloServidor::enviar_evento()</code>. Nunca decide nada, solo vacía la cola.</li>
 </ul>
 </section>
 
 <section class="page fotos" id="red-diag-clase-cnx"><h2>Clase: ConexionConCliente</h2>
 <figure class="shot" data-puml="clase-conexion-cliente"><figcaption>Composición y dependencias de ConexionConCliente</figcaption></figure>
-<p><code>ConexionConCliente</code> es dueña del socket, las colas y los dos hilos. Ni el receptor ni el emisor conocen detalles del lobby o del juego, porque el receptor delega en <code>GestorDeComandos</code> y el emisor solo vacía <code>cola_eventos</code>.</p>
+<p><code>ConexionConCliente</code> es dueña del socket, las colas y los dos hilos. Ni el receptor ni el emisor conocen el lobby o el juego: el receptor delega en <code>GestorDeComandos</code> y el emisor solo vacía <code>cola_eventos</code>.</p>
 </section>
 
 <section class="page" id="red-cliente"><h2>Red y ciclo del cliente</h2>
-<p>Del lado del cliente, <code>Cliente::ejecutar()</code> alterna entre el lobby en Qt (<code>ejecutar_lobby()</code>) y la vista del juego en SDL (<code>ejecutar_partida()</code>) dentro del <b>mismo hilo principal</b>. Nunca corren en paralelo, cuando el usuario entra a una partida, <code>QApplication::exec()</code> termina y recién ahí arranca el bucle SDL.</p>
+<p>Del lado del cliente, <code>Cliente::ejecutar()</code> es un bucle de tres estados (<code>EstadoDelJuego::LOBBY</code>, <code>PARTIDA</code>, <code>SALIR</code>) que alterna el lobby en Qt (<code>ejecutar_lobby()</code>) y la vista del juego en SDL (<code>ejecutar_partida()</code>) dentro del <b>mismo hilo principal</b>. Nunca corren en paralelo, cuando el usuario entra a una partida, <code>QApplication::exec()</code> termina y recién ahí arranca el bucle SDL.</p>
 <p>La conexión sobrevive a esa transición porque vive en <code>ConexionConServidor</code>, que mantiene dos hilos independientes y dos colas:</p>
 <ul>
 <li><code>enviar_comando()</code> hace el push a <code>cola_comandos</code>; <code>EmisorDeComandos::run()</code> hace <code>pop()</code> y envía por TCP.</li>
 <li><code>ReceptorDeEventos::run()</code> lee eventos del servidor y los empuja a <code>cola_eventos</code>.</li>
-<li>La UI consulta eventos con <code>esperar_evento()</code> (bloqueante) o <code>intentar_evento()</code> (no bloqueante, usado en cada frame de SDL).</li>
+<li>La UI consulta eventos con <code>esperar_evento()</code> (bloqueante, usado en el lobby) o <code>intentar_evento()</code> (no bloqueante, usado en cada frame de SDL).</li>
 </ul>
+<p>Si el servidor se cae, las tres operaciones lanzan <code>ErrorConexionCerrada</code> y el hilo principal decide volver al menú o terminar.</p>
 </section>
 
 <section class="page fotos" id="red-diag-hilos-cli"><h2>Hilos del cliente</h2>
 <figure class="shot" data-puml="hilos-cliente"><figcaption>Hilos y colas en ConexionConServidor</figcaption></figure>
-<p class="que-mirar">El hilo <code>main</code> hace el push con intenciones del cliente a <code>cola_comandos</code> y consume snapshots o avisos desde <code>cola_eventos</code>.</p>
+<p class="que-mirar">El hilo <code>main</code> empuja las intenciones del cliente a <code>cola_comandos</code> y consume snapshots o avisos desde <code>cola_eventos</code>.</p>
 </section>
 
 <section class="page" id="red-protocolo"><h2>Protocolo de comunicación</h2>
 <p>La base compartida en <code>Protocolo</code> define un protocolo binario propio con enteros <b>big-endian</b> (<code>htons</code>/<code>ntohs</code>, <code>htonl</code>/<code>ntohl</code>) y cadenas prefijadas por un largo <code>u16</code>, acotadas a <code>LARGO_MAXIMO_DE_TEXTO</code> (1024 bytes) para impedir que un mensaje malicioso fuerce reservas de hasta 64 KiB.</p>
-<p>Cada paquete comienza con un byte <code>TipoMensaje</code> (<code class="ruta">common/protocolo/tipo_mensaje.h</code>): del <code>0x01</code> al <code>0x24</code> identifican comandos del cliente y del <code>0x81</code> al <code>0xAE</code> eventos del servidor.</p>
-<p>Todos los mensajes se modelan como structs simples agrupados en dos <code>std::variant</code> en <code class="ruta">common/mensajes/mensajes.h</code>: <code>ComandoCliente</code> y <code>EventoServidor</code>. Para enviar se despacha con <code>std::visit</code>; para recibir, <code>ProtocoloServidor</code> y <code>ProtocoloCliente</code> usan un <code>std::map&lt;TipoMensaje, std::function&gt;</code> indexado por el primer byte.</p>
+<p>Cada paquete empieza con un byte <code>TipoMensaje</code> (<code class="ruta">common/protocolo/tipo_mensaje.h</code>): del <code>0x01</code> al <code>0x24</code> identifican comandos del cliente y del <code>0x81</code> al <code>0xAE</code> eventos del servidor. Los dos rangos no se solapan, así que un mensaje en el sentido equivocado se detecta por el primer byte.</p>
+<p>Todos los mensajes son structs simples agrupados en dos <code>std::variant</code> en <code class="ruta">common/mensajes/mensajes.h</code>: <code>ComandoCliente</code> y <code>EventoServidor</code>. Para enviar se despacha con <code>std::visit</code>; para recibir, <code>ProtocoloServidor</code> y <code>ProtocoloCliente</code> usan un <code>std::map&lt;TipoMensaje, std::function&gt;</code> indexado por el primer byte.</p>
 </section>
 
 <section class="page" id="red-handshake"><h2>Handshake e identificación</h2>
-<p>Al abrirse la ventana o iniciar el cliente, el constructor de <code>Cliente</code> crea <code>ConexionConServidor</code> (conecta el socket TCP y lanza receptor y emisor) y lee su identificador local mediante <code>IdentidadCliente::obtener_o_crear()</code>.</p>
-<p>Ese identificador es un <code>uint32_t</code> distinto de cero guardado en <code class="ruta">cliente_id.dat</code> (4 bytes en orden nativo local; si no existe, se genera al azar). Permite que el servidor reconozca al jugador al retomar una partida guardada aunque se haya reconectado desde otro socket.</p>
-<p>El primer mensaje que envía <code>Cliente::ejecutar()</code> es <code>Identificarse{id_cliente}</code> (<code>0x01</code>). En el servidor, <code class="ruta">server/estados/gestor_de_comandos.cpp</code> arranca en <code>EstadoSinIdentificar</code>: verifica que <code>id_cliente &gt; 0</code>, guarda la identidad en <code>ContextoDeCliente</code> y habilita la transición a <code>EstadoLobby</code>. Recién entonces el cliente puede listar, crear o unirse a partidas, hasta que <code>PARTIDA_ENTRADA</code> dispara el paso al loop de simulación.</p>
+<p>Al arrancar, el constructor de <code>Cliente</code> crea <code>ConexionConServidor</code> (conecta el socket TCP y lanza receptor y emisor) y lee su identificador local con <code>IdentidadCliente::obtener_o_crear()</code>.</p>
+<p>Ese identificador es un <code>uint32_t</code> distinto de cero guardado en <code class="ruta">cliente_id.dat</code> (4 bytes en orden nativo; si no existe se genera al azar). Es lo que permite que el servidor reconozca al jugador al retomar una partida guardada aunque se reconecte desde otro socket.</p>
+<p>El primer mensaje que envía <code>Cliente::ejecutar()</code> es <code>Identificarse{id_cliente}</code> (<code>0x01</code>). En el servidor, <code class="ruta">server/estados/gestor_de_comandos.cpp</code> arranca en <code>EstadoSinIdentificar</code>: verifica que <code>id_cliente &gt; 0</code>, guarda la identidad en <code>ContextoDeCliente</code> y habilita la transición a <code>EstadoLobby</code>. Recién entonces el cliente puede listar, crear o unirse a partidas.</p>
 </section>
 
 <section class="page fotos" id="red-diag-handshake"><h2>Conexión e identificación</h2>
 <figure class="shot" data-puml="secuencia-conexion-identificacion"><figcaption>Secuencia desde el connect() hasta el primer comando de lobby</figcaption></figure>
-<p class="que-mirar">El handshake no espera un evento de confirmación separado, al aceptar <code>Identificarse</code>, el servidor cambia el estado interno de la conexión a <code>EstadoLobby</code> y queda listo para responder <code>ListarPartidas</code>.</p>
+<p class="que-mirar">No hay un evento de confirmación separado: al aceptar <code>Identificarse</code>, el servidor cambia el estado interno de la conexión a <code>EstadoLobby</code> y queda listo para responder <code>ListarPartidas</code>.</p>
 </section>
 
-<section class="page" id="red-tablas-hilos"><h2>Tabla de hilos y colas</h2>
-<table>
-<tr><th>Proceso</th><th>Hilo</th><th>Clase / método</th><th>Responsabilidad</th></tr>
-<tr><td>Servidor</td><td>main</td><td><code>Servidor::ejecutar()</code></td><td>Espera <code>"q"</code> por stdin y detiene al aceptador.</td></tr>
-<tr><td>Servidor</td><td>aceptador</td><td><code>Aceptador::run()</code></td><td><code>accept()</code> TCP, crea y limpia conexiones.</td></tr>
-<tr><td>Servidor</td><td>receptor (×N)</td><td><code>ReceptorDeComandos::run()</code></td><td>Recibe comandos y los pasa a <code>GestorDeComandos</code>.</td></tr>
-<tr><td>Servidor</td><td>emisor (×N)</td><td><code>EmisorDeEventos::run()</code></td><td>Desencola <code>cola_eventos</code> y envía al socket.</td></tr>
-<tr><td>Servidor</td><td>sesión (×P)</td><td><code>SesionDePartida::run()</code></td><td>Tick autoritativo (40 TPS) de una partida activa.</td></tr>
-<tr><td>Cliente</td><td>main</td><td><code>Cliente::ejecutar()</code></td><td>Alterna Qt6 (lobby) y SDL2 (partida) secuencialmente.</td></tr>
-<tr><td>Cliente</td><td>receptor</td><td><code>ReceptorDeEventos::run()</code></td><td>Recibe eventos del socket y los encola.</td></tr>
-<tr><td>Cliente</td><td>emisor</td><td><code>EmisorDeComandos::run()</code></td><td>Desencola comandos y los envía por TCP.</td></tr>
-</table>
-<table>
-<tr><th>Cola</th><th>Escribe</th><th>Lee</th><th>Cómo cierra</th></tr>
-<tr><td><code>ConexionConCliente::cola_eventos</code></td><td>Receptor (lobby) / Sesión (juego)</td><td><code>EmisorDeEventos</code></td><td>La cierra receptor al salir o <code>cerrar()</code>.</td></tr>
-<tr><td><code>SesionDePartida::comandos</code></td><td>Receptores de los clientes</td><td><code>SesionDePartida</code></td><td><code>SesionDePartida::detener()</code>.</td></tr>
-<tr><td><code>ConexionConServidor::cola_comandos</code></td><td>Hilo main (Qt / SDL)</td><td><code>EmisorDeComandos</code></td><td><code>ConexionConServidor::cerrar()</code>.</td></tr>
-<tr><td><code>ConexionConServidor::cola_eventos</code></td><td><code>ReceptorDeEventos</code></td><td>Hilo main (Qt / SDL)</td><td>La cierra receptor al perder conexión.</td></tr>
-</table>
+<section class="page" id="red-hilos-por-momento"><h2>Qué hilos hay en cada momento</h2>
+<p>Los hilos no son fijos: aparecen y desaparecen con las conexiones y con las partidas. Conviene pensarlos como tres capas que se suman.</p>
+<ul>
+<li><b>Servidor recién arrancado:</b> el hilo <code>main</code> (esperando <code>"q"</code>) y el hilo <code>Aceptador</code>. No hay nadie más.</li>
+<li><b>Un cliente conectado al lobby:</b> en el servidor se suman su <code>ReceptorDeComandos</code> y su <code>EmisorDeEventos</code>. El receptor ejecuta <code>GestorDeComandos</code> en <code>EstadoSinIdentificar</code> y después <code>EstadoLobby</code>; el emisor vacía <code>cola_eventos</code>.</li>
+<li><b>Un cliente dentro de una partida:</b> se suma un hilo <code>SesionDePartida</code> por partida activa. Ese hilo es de la partida, no del cliente: si tres clientes juegan la misma sala, hay un solo hilo de sesión y tres pares receptor/emisor.</li>
+<li><b>Varios clientes en la misma partida:</b> N receptores, N emisores, y 1 sesión. Todos los receptores empujan a la misma <code>Queue&lt;ComandoDeJugador&gt;</code> y la sesión es la única que la vacía.</li>
+<li><b>Cliente:</b> siempre tiene el hilo <code>main</code> y los hilos <code>ReceptorDeEventos</code> y <code>EmisorDeComandos</code>. Lo único que cambia es qué corre en <code>main</code>: Qt en el lobby o SDL en la partida.</li>
+</ul>
+<p>Cuando el último jugador sale de una partida, el hilo de sesión se destruye; cuando se cierra una conexión, sus dos hilos terminan. Por eso el servidor puede quedar con partidas registradas (en disco y en <code>AdministradorDePartidas</code>) pero sin ningún hilo de simulación.</p>
 </section>
 
 <section class="page" id="red-mutex"><h2>Recursos compartidos y mutex</h2>
-<table>
-<tr><th>Recurso compartido</th><th>Protección</th><th>Quién accede</th></tr>
-
-<tr><td>Partidas, sesiones activas e índice en <code>AdministradorDePartidas</code></td><td><code>AdministradorDePartidas::mutex</code></td><td>Hilos receptores (lobby), sesión al guardar, admin</td></tr>
-
-
-<tr><td>Estado completo del juego (<code>SesionDePartida::mundo</code>)</td><td><code>SesionDePartida::mutex_mundo</code></td><td>Hilo de sesión (tick) y consultas del admin</td></tr>
-
-<tr><td>Mapa de clientes y bajas pendientes en <code>SesionDePartida</code></td><td><code>SesionDePartida::mutex_clientes</code></td><td>Hilos receptores (entrar/salir) y sesión</td></tr>
-
-<tr><td>Estado de cierre de <code>ConexionConCliente</code></td><td><code>mutex_de_cierre</code></td><td>Receptor, emisor y destructor</td></tr>
-
-<tr><td>Buffers internos de cada <code>Queue&lt;T&gt;</code></td><td><code>Queue::mtx</code></td><td>Productores y consumidores</td></tr>
-</table>
+<p>Hay pocos datos que crucen hilos, y cada uno tiene un dueño y una protección explícita:</p>
+<ul>
+<li><b>Partidas, sesiones e índice</b> en <code>AdministradorDePartidas</code>: los tocan los receptores en el lobby y la sesión al guardar. Los protege <code>AdministradorDePartidas::mutex</code>, el lock global del servidor.</li>
+<li><b>El mundo de una partida</b> (<code>SesionDePartida::mundo</code>): solo lo toca el hilo de sesión durante el tick y las consultas de guardado. Lo protege <code>mutex_mundo</code>.</li>
+<li><b>El mapa de clientes y las bajas pendientes</b> de la sesión: los tocan los receptores al entrar/salir y la sesión al difundir. Los protege <code>mutex_clientes</code>.</li>
+<li><b>El estado de cierre</b> de <code>ConexionConCliente</code>: lo tocan receptor, emisor y destructor. Lo protege <code>mutex_de_cierre</code>.</li>
+<li><b>El buffer interno</b> de cada <code>Queue&lt;T&gt;</code>: lo protege <code>Queue::mtx</code>.</li>
+</ul>
+<p>El orden importa: <code>AdministradorDePartidas::mutex</code> se toma antes que <code>mutex_mundo</code>, y nunca al revés. Además, crear o destruir una sesión (que arranca o espera un hilo) se hace siempre <b>fuera</b> del mutex global, para no bloquear a todos los clientes mientras se hace un <code>join()</code>.</p>
 </section>
 
 <section class="page" id="red-cierre"><h2>Cierre y desconexión</h2>
@@ -112,12 +101,12 @@
 <p>En el servidor, cualquiera de los dos hilos puede terminar primero:</p>
 <ul>
 <li>Si el cliente corta o falla el receptor, <code>ReceptorDeComandos::run()</code> llama a <code>gestor.al_desconectar()</code> (saca al jugador de la partida si estaba jugando) y luego cierra <code>cola_eventos</code> para despertar y terminar al <code>EmisorDeEventos</code>.</li>
-<li>Si falla un envío, <code>EmisorDeEventos::run()</code> invoca el callback <code>cerrar()</code> de <code>ConexionConCliente</code>, que bajo <code>mutex_de_cierre</code> cierra la cola y ejecuta el shutdown para desbloquear al receptor.</li>
+<li>Si falla un envío, <code>EmisorDeEventos::run()</code> invoca el callback <code>cerrar()</code> de <code>ConexionConCliente</code>, que bajo <code>mutex_de_cierre</code> cierra la cola y hace <code>shutdown</code> para desbloquear al receptor.</li>
 </ul>
-<p>En el cliente, si cae el servidor, <code>ReceptorDeEventos</code> cierra <code>cola_eventos</code> y el hilo principal recibe <code>ErrorConexionCerrada</code> al consultar eventos; si cierra el usuario, <code>ConexionConServidor::cerrar()</code> cierra <code>cola_comandos</code> y corta el socket con <code>protocolo.cerrar()</code> antes del <code>join()</code>.</p>
+<p>En el cliente, si cae el servidor, <code>ReceptorDeEventos</code> cierra <code>cola_eventos</code> y el hilo principal recibe <code>ErrorConexionCerrada</code> al consultar eventos. Si cierra el usuario, <code>ConexionConServidor::cerrar()</code> cierra <code>cola_comandos</code> y corta el socket antes del <code>join()</code>.</p>
 </section>
 
 <section class="page fotos" id="red-diag-cierre"><h2>Secuencia de desconexión</h2>
 <figure class="shot" data-puml="secuencia-cierre-desconexion"><figcaption>Cierre coordinado de una ConexionConCliente en el servidor</figcaption></figure>
-<p>El orden <code>al_desconectar()</code> → <code>cola_eventos.close()</code> → <code>cerrar()</code> asegura que primero se libere al jugador del lobby o partida, luego termine el emisor sin quedarse colgado en <code>pop()</code>, y finalmente el Aceptador pueda hacer <code>join()</code> sin bloqueos.</p>
+<p>El orden <code>al_desconectar()</code> → <code>cola_eventos.close()</code> → <code>cerrar()</code> asegura que primero se libere al jugador del lobby o de la partida, después termine el emisor sin quedar colgado en <code>pop()</code>, y finalmente el <code>Aceptador</code> pueda hacer <code>join()</code> sin bloqueos.</p>
 </section>
