@@ -4,10 +4,8 @@
 #include <cstdint>
 #include <functional>
 #include <map>
-#include <memory>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "../../../common/lector_de_mapas_tmx/lector_de_mapas.h"
@@ -15,51 +13,35 @@
 #include "../../../common/modo_uso.h"
 #include "../../configuracion/configuracion_cliente_datos.h"
 #include "../../red/conexion_con_servidor.h"
-#include "acciones_de_jugadores.h"
-#include "../mundo/animales_graficos.h"
-#include "camara.h"
+#include "../audio/efectos_de_sonido.h"
 #include "../chat/vista_chat.h"
+#include "../entrada/entrada_del_usuario.h"
 #include "../hud/cuadro_de_aviso.h"
 #include "../hud/cuadro_de_dialogo.h"
-#include "../mundo/cultivos_graficos.h"
-#include "../sdl/cursor_del_juego.h"
-#include "../mundo/efecto_de_riego.h"
-#include "../audio/efectos_de_sonido.h"
-#include "../mundo/enemigos_graficos.h"
-#include "../entrada/entrada_del_usuario.h"
-#include "../mundo/escena_del_mundo.h"
-#include "estado_de_la_partida.h"
 #include "../hud/hud_de_la_partida.h"
 #include "../hud/hud_inventario.h"
 #include "../hud/hud_mercado.h"
 #include "../hud/iconos_de_items.h"
-#include "../hud/iconos_de_lote.h"
 #include "../hud/indicador_de_nivel.h"
-#include "../mundo/lluvia_grafica.h"
 #include "../hud/mapa_general.h"
-#include "../mundo/mapa_grafico.h"
-#include "../mundo/marcador_de_casillas.h"
-#include "../mundo/marcas_de_lotes.h"
 #include "../hud/menu_en_juego.h"
-#include "../mundo/npcs_graficos.h"
-#include "../mundo/objetos_graficos.h"
 #include "../hud/panel_de_regalos.h"
 #include "../hud/pantalla_de_descanso.h"
-#include "../mundo/personaje.h"
 #include "../hud/reloj_grafico.h"
-#include "../sdl/renderizador.h"
-#include "../mundo/tierra_grafica.h"
-#include "../mundo/trampas_graficas.h"
-#include "../sdl/ventana.h"
 #include "../hud/ventana_de_lote.h"
-#include "../mundo/vision_mazmorra.h"
-
-struct SDL_Texture;
+#include "../mundo/escena_del_mundo.h"
+#include "../mundo/mapa_grafico.h"
+#include "../mundo/marcador_de_casillas.h"
+#include "../mundo/npcs_graficos.h"
+#include "../sdl/renderizador.h"
+#include "../sdl/textura.h"
+#include "../sdl/ventana.h"
+#include "acciones_de_jugadores.h"
+#include "camara.h"
+#include "estado_de_la_partida.h"
 
 class VistaPartida {
 private:
-    using TexturaDelMundo = std::unique_ptr<SDL_Texture, void (*)(SDL_Texture*)>;
-
     struct Casilla {
         uint32_t columna;
         uint32_t fila;
@@ -153,32 +135,33 @@ private:
 
     std::optional<Casilla> casilla_apuntada(
         const EntradaDelUsuario& entrada, const Camara& camara) const;
+    Textura crear_textura_del_mundo(SDL_Renderer* renderer, int ancho, int alto) const;
 
     static constexpr int CASILLAS_AUDICION_ANIMAL = 10;
     static constexpr uint8_t HORA_INICIO_DIA = 6;
     AccionesDeJugadores acciones;
 
-    EfectosDeSonido* efectos_actuales = nullptr;
-    MenuEnJuego* menu_actual = nullptr;
-
     void enviar_intencion_si_cambio(const Moverse& intencion);
-    void usar_item(uint8_t ranura, ModoUso modo, const std::optional<Casilla>& casilla);
+    void usar_item(
+        uint8_t ranura, ModoUso modo, const std::optional<Casilla>& casilla,
+        EfectosDeSonido& efectos);
     void procesar_entrada(
         const EntradaDelUsuario& entrada, HudInventario& hud, HudMercado& hud_mercado,
         PanelDeRegalos& regalos, VentanaDeLote& ventana_de_lote, const NpcsGraficos& npcs,
         CuadroDeAviso& cuadro_de_aviso, CuadroDeDialogo& cuadro_de_dialogo, const Camara& camara,
-        const VistaChat::ConsumoDeEntrada& consumo_del_chat);
+        const VistaChat::ConsumoDeEntrada& consumo_del_chat, EfectosDeSonido& efectos);
     void elegir_ranura_de_la_barra(const EntradaDelUsuario::Pedidos& pedidos);
     void procesar_clic(
         const EntradaDelUsuario& entrada, HudInventario& hud, HudMercado& hud_mercado,
         PanelDeRegalos& regalos, VentanaDeLote& ventana_de_lote, const NpcsGraficos& npcs,
-        const Camara& camara, bool clic_derecho, bool con_shift);
+        const Camara& camara, bool clic_derecho, bool con_shift, EfectosDeSonido& efectos);
     bool recibir_eventos(
         VistaChat& chat, HudMercado& hud_mercado, CuadroDeAviso& cuadro_de_aviso,
-        CuadroDeDialogo& cuadro_de_dialogo);
+        CuadroDeDialogo& cuadro_de_dialogo, EfectosDeSonido& efectos, MenuEnJuego& menu);
     void aplicar(
         const EventoServidor& evento, VistaChat& chat, HudMercado& hud_mercado,
-        CuadroDeAviso& cuadro_de_aviso, CuadroDeDialogo& cuadro_de_dialogo);
+        CuadroDeAviso& cuadro_de_aviso, CuadroDeDialogo& cuadro_de_dialogo,
+        EfectosDeSonido& efectos, MenuEnJuego& menu);
     bool salir_de_partida_y_confirmar();
 
     // "mundo" es la textura donde se dibuja el mundo cuando hay zoom extra, o nullptr si se
@@ -194,7 +177,7 @@ private:
         Ventana& ventana;
         Renderizador& renderizador;
         VistaChat& chat;
-        TexturaDelMundo& mundo;
+        Textura& mundo;
         std::function<const MapaGrafico&(const std::string&)>& mapa_de;
         IconosDeItems& iconos;
         EfectosDeSonido& efectos;

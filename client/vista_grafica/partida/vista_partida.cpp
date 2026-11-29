@@ -3,28 +3,19 @@
 #include <SDL2/SDL.h>
 
 #include <algorithm>
-#include <chrono>
-#include <cmath>
-#include <cstdlib>
+#include <cstdint>
+#include <functional>
 #include <iostream>
 #include <map>
-#include <memory>
 #include <optional>
-#include <set>
-#include <sstream>
 #include <stdexcept>
 #include <string>
-#include <thread>
-#include <utility>
-#include <variant>
 #include <vector>
 
-#include "../../../common/modo_uso.h"
-#include "../../../common/muebles/catalogo_muebles.h"
-#include "../../../common/visitantes.h"
-#include "../chat/estilo_del_chat.h"
 #include "../entrada/entrada_del_usuario.h"
-#include "../hud/iconos_de_items.h"
+#include "../hud/iconos_de_lote.h"
+#include "../mundo/animales_graficos.h"
+#include "../sdl/cursor_del_juego.h"
 #include "../sdl/inicio_de_sdl.h"
 #include "../sdl/ventana.h"
 
@@ -47,8 +38,17 @@ constexpr char AYUDA_DE_TECLAS[] =
     "  rueda sobre chat  recorrer los mensajes (el personaje puede seguir caminando)\n"
     "  ESC               Abrir el menú in-game\n";
 
-std::unique_ptr<SDL_Texture, void (*)(SDL_Texture*)> crear_textura_del_mundo(
-    SDL_Renderer* renderer, int ancho, int alto) {
+}  // namespace
+
+VistaPartida::VistaPartida(
+    ConexionConServidor& conexion_conectada, const ConfiguracionVista& configuracion_vista)
+    : conexion(conexion_conectada),
+      configuracion(configuracion_vista),
+      marcador_de_casillas(configuracion_vista.graficos),
+      acciones(configuracion_vista.graficos.tamano_de_tile, CASILLAS_AUDICION_ANIMAL) {
+}
+
+Textura VistaPartida::crear_textura_del_mundo(SDL_Renderer* renderer, int ancho, int alto) const {
     SDL_Texture* textura = SDL_CreateTexture(
         renderer,
         SDL_PIXELFORMAT_ARGB8888,
@@ -59,17 +59,7 @@ std::unique_ptr<SDL_Texture, void (*)(SDL_Texture*)> crear_textura_del_mundo(
         throw std::runtime_error(
             std::string("no se pudo crear la textura del mundo: ") + SDL_GetError());
     }
-    return {textura, SDL_DestroyTexture};
-}
-
-}  // namespace
-
-VistaPartida::VistaPartida(
-    ConexionConServidor& conexion_conectada, const ConfiguracionVista& configuracion_vista)
-    : conexion(conexion_conectada),
-      configuracion(configuracion_vista),
-      marcador_de_casillas(configuracion_vista.graficos),
-      acciones(configuracion_vista.graficos.tamano_de_tile, CASILLAS_AUDICION_ANIMAL) {
+    return Textura(textura);
 }
 
 void VistaPartida::establecer_mundo(const std::string& nombre_mundo) {
@@ -179,7 +169,7 @@ bool VistaPartida::ejecutar(const EntradaExitosaAPartida& partida) {
     actualizar_tamano_del_mundo();
     escala_de_tiles_actual = calcular_escala_de_tiles(alto_de_pantalla);
 
-    TexturaDelMundo mundo(nullptr, SDL_DestroyTexture);
+    Textura mundo;
     if (configuracion.graficos.zoom_extra > 1.0) {
         mundo = crear_textura_del_mundo(renderizador.ptr(), ancho_del_mundo, alto_del_mundo);
     }
@@ -212,7 +202,6 @@ bool VistaPartida::ejecutar(const EntradaExitosaAPartida& partida) {
 
     IconosDeItems iconos(renderizador.ptr());
     EfectosDeSonido efectos(configuracion.sonido);
-    efectos_actuales = &efectos;
     efectos.cambiar_ambiente(configuracion_de(mapa_actual).ruta_ambiente);
     efectos.cambiar_paso(configuracion_de(mapa_actual).ruta_caminar);
     HudInventario hud(renderizador.ptr(), iconos);
@@ -258,7 +247,6 @@ bool VistaPartida::ejecutar(const EntradaExitosaAPartida& partida) {
         iconos_de_lotes,
         ancho_de_pantalla,
         alto_de_pantalla);
-    menu_actual = &(*menu);
     if (partida.multijugador) {
         menu->marcar_multijugador(partida.codigo_partida);
     }
@@ -350,8 +338,6 @@ std::optional<bool> VistaPartida::atender_salida(Sesion& sesion) {
     auto& menu = sesion.menu;
     auto& entrada = sesion.entrada;
     if (entrada.pidio_cerrar()) {
-        efectos_actuales = nullptr;
-        menu_actual = nullptr;
         return false;
     }
     if (!cuadro_de_aviso.esta_visible() && !cuadro_de_dialogo.esta_visible() &&
@@ -395,14 +381,10 @@ std::optional<bool> VistaPartida::atender_menu(Sesion& sesion, bool& menu_estaba
         if (entrada.pedidos().clic_izquierdo) {
             AccionMenu accion = menu->clic_presionado(entrada.raton_x(), entrada.raton_y());
             if (accion == AccionMenu::VOLVER_AL_LOBBY) {
-                efectos_actuales = nullptr;
-                menu_actual = nullptr;
                 salir_de_partida_y_confirmar();
                 return true;
             }
             if (accion == AccionMenu::SALIR_DEL_JUEGO) {
-                efectos_actuales = nullptr;
-                menu_actual = nullptr;
                 salir_de_partida_y_confirmar();
                 return false;
             }
@@ -436,9 +418,7 @@ std::optional<bool> VistaPartida::actualizar_el_mundo(Sesion& sesion) {
     auto& menu = sesion.menu;
     auto& camara = sesion.camara;
     acciones.actualizar(estado_recibido.mundo, id_jugador, efectos);
-    if (!recibir_eventos(chat, hud_mercado, cuadro_de_aviso, cuadro_de_dialogo)) {
-        efectos_actuales = nullptr;
-        menu_actual = nullptr;
+    if (!recibir_eventos(chat, hud_mercado, cuadro_de_aviso, cuadro_de_dialogo, efectos, *menu)) {
         return true;
     }
     for (const LoteDelCentro& lote : lotes_recibidos) {
@@ -454,7 +434,7 @@ std::optional<bool> VistaPartida::actualizar_el_mundo(Sesion& sesion) {
     const EstadoJugador* propio = jugador_propio();
     const bool cambio_el_tamano = actualizar_tamano_de_pantalla(ventana, hud, hud_mercado);
     if (cambio_el_tamano) {
-        if (mundo != nullptr) {
+        if (mundo.ptr() != nullptr) {
             mundo = crear_textura_del_mundo(renderizador.ptr(), ancho_del_mundo, alto_del_mundo);
         }
         camara = camara_para(mapa_de(mapa_actual));
@@ -541,12 +521,13 @@ void VistaPartida::atender_al_jugador(
             cuadro_de_aviso,
             cuadro_de_dialogo,
             camara,
-            consumo_del_chat);
+            consumo_del_chat,
+            sesion.efectos);
         consultar_el_piso_si_cambio(entrada, hud, camara);
     } else {
         olvidar_el_piso();
     }
-    if (mapa_actual == "granja" && propio != nullptr && efectos_actuales != nullptr) {
+    if (mapa_actual == "granja" && propio != nullptr) {
         int tamano_tile = std::max(1, configuracion.graficos.tamano_de_tile);
         uint32_t columna_jugador = static_cast<uint32_t>(static_cast<int>(propio->x) / tamano_tile);
         uint32_t fila_jugador = static_cast<uint32_t>(static_cast<int>(propio->y) / tamano_tile);
@@ -555,7 +536,7 @@ void VistaPartida::atender_al_jugador(
             columna_jugador,
             fila_jugador,
             CASILLAS_AUDICION_ANIMAL);
-        efectos_actuales->actualizar_ambiente_animales(inicio_del_cuadro, cercanos);
+        sesion.efectos.actualizar_ambiente_animales(inicio_del_cuadro, cercanos);
     }
     if (cuadro_de_aviso.esta_visible() || cuadro_de_dialogo.esta_visible() ||
         chat.esta_escribiendo() || estado_recibido.cofre.abierto || hud_mercado.esta_abierto() ||
@@ -650,7 +631,7 @@ void VistaPartida::dibujar_el_cuadro(Sesion& sesion) {
 
     dibujar(
         sesion.renderizador,
-        sesion.mundo.get(),
+        sesion.mundo.ptr(),
         sesion.camara,
         sesion.escena,
         datos_de_escena,

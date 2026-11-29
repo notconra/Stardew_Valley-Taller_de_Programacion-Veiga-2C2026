@@ -1,35 +1,19 @@
 // Teclado y mouse: se traducen en comandos para el servidor.
 #include <SDL2/SDL.h>
 
-#include <algorithm>
-#include <chrono>
-#include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
-#include <iostream>
-#include <map>
-#include <memory>
 #include <optional>
-#include <set>
 #include <sstream>
-#include <stdexcept>
 #include <string>
-#include <thread>
-#include <utility>
-#include <variant>
 #include <vector>
 
 #include "../../../common/modo_uso.h"
-#include "../../../common/muebles/catalogo_muebles.h"
-#include "../../../common/visitantes.h"
-#include "../chat/estilo_del_chat.h"
 #include "../entrada/entrada_del_usuario.h"
-#include "../hud/iconos_de_items.h"
-#include "../sdl/inicio_de_sdl.h"
-#include "../sdl/ventana.h"
+#include "../mundo/animales_graficos.h"
 #include "vista_partida.h"
 
-// Dónde queda un jugador acostado respecto de la fila de arriba de su cama (lo mismo que usa el
-// servidor al acostarlo; a lo ancho, en el medio), y cuánto se le permite errar al buscarla.
 void VistaPartida::enviar_intencion_si_cambio(const Moverse& intencion) {
     if (intencion == intencion_enviada) {
         return;
@@ -38,7 +22,8 @@ void VistaPartida::enviar_intencion_si_cambio(const Moverse& intencion) {
     intencion_enviada = intencion;
 }
 
-void VistaPartida::usar_item(uint8_t ranura, ModoUso modo, const std::optional<Casilla>& casilla) {
+void VistaPartida::usar_item(
+    uint8_t ranura, ModoUso modo, const std::optional<Casilla>& casilla, EfectosDeSonido& efectos) {
     if (acciones.puede_empezar()) {
         const size_t indice =
             ranura == INDICE_RANURA_ACTIVA ? estado_recibido.inventario.ranura_activa : ranura;
@@ -53,7 +38,7 @@ void VistaPartida::usar_item(uint8_t ranura, ModoUso modo, const std::optional<C
         if (riega_algo) {
             ultimo_riego = Riego{*casilla, SDL_GetTicks()};
         }
-        acciones.empezar(en_mano, modo, efectos_actuales);
+        acciones.empezar(en_mano, modo, efectos);
     }
     UsarItem uso;
     uso.modo = modo;
@@ -85,7 +70,7 @@ void VistaPartida::procesar_entrada(
     const EntradaDelUsuario& entrada, HudInventario& hud, HudMercado& hud_mercado,
     PanelDeRegalos& regalos, VentanaDeLote& ventana_de_lote, const NpcsGraficos& npcs,
     CuadroDeAviso& cuadro_de_aviso, CuadroDeDialogo& cuadro_de_dialogo, const Camara& camara,
-    const VistaChat::ConsumoDeEntrada& consumo_del_chat) {
+    const VistaChat::ConsumoDeEntrada& consumo_del_chat, EfectosDeSonido& efectos) {
     const EntradaDelUsuario::Pedidos& pedidos = entrada.pedidos();
 
     if (cuadro_de_aviso.procesar_entrada(entrada) || cuadro_de_dialogo.procesar_entrada(entrada)) {
@@ -111,7 +96,8 @@ void VistaPartida::procesar_entrada(
                 npcs,
                 camara,
                 false,
-                pedidos.con_shift);
+                pedidos.con_shift,
+                efectos);
         }
         if (pedidos.clic_derecho) {
             procesar_clic(
@@ -123,7 +109,8 @@ void VistaPartida::procesar_entrada(
                 npcs,
                 camara,
                 true,
-                pedidos.con_shift);
+                pedidos.con_shift,
+                efectos);
         }
     }
 
@@ -183,7 +170,7 @@ bool VistaPartida::mostrar_cartel_en(int columna, int fila) {
 void VistaPartida::procesar_clic(
     const EntradaDelUsuario& entrada, HudInventario& hud, HudMercado& hud_mercado,
     PanelDeRegalos& regalos, VentanaDeLote& ventana_de_lote, const NpcsGraficos& npcs,
-    const Camara& camara, bool clic_derecho, bool con_shift) {
+    const Camara& camara, bool clic_derecho, bool con_shift, EfectosDeSonido& efectos) {
     if (ventana_de_lote.captura_el_clic()) {
         const EstadoJugador* propio = jugador_propio();
         const std::optional<ComandoCliente> comando = ventana_de_lote.procesar_clic(
@@ -263,7 +250,7 @@ void VistaPartida::procesar_clic(
         }
     }
 
-    if (clic_derecho && efectos_actuales != nullptr) {
+    if (clic_derecho) {
         TipoAnimal tipo_animal = TipoAnimal::VACA;
         if (AnimalesGraficos::buscar_animal_despierto(
                 estado_recibido.mundo.animales,
@@ -271,12 +258,12 @@ void VistaPartida::procesar_clic(
                 casilla->columna,
                 casilla->fila,
                 tipo_animal)) {
-            efectos_actuales->reproducir_interaccion_animal(tipo_animal);
+            efectos.reproducir_interaccion_animal(tipo_animal);
         }
     }
 
     ModoUso modo = clic_derecho ? ModoUso::SECUNDARIO : ModoUso::PRINCIPAL;
-    usar_item(INDICE_RANURA_ACTIVA, modo, casilla);
+    usar_item(INDICE_RANURA_ACTIVA, modo, casilla, efectos);
 }
 
 void VistaPartida::consultar_el_piso_si_cambio(

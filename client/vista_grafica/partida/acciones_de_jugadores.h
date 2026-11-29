@@ -9,7 +9,7 @@
 #include "../audio/efectos_de_sonido.h"
 
 // Las animaciones y los sonidos de lo que hacen los jugadores (acciones y pasos). Es estado local
-// del cliente: no decide nada del juego. "efectos" puede ser nullptr (no suena nada).
+// del cliente: no decide nada del juego.
 class AccionesDeJugadores {
 public:
     struct Animacion {
@@ -22,17 +22,17 @@ public:
     // Si el propio jugador no esta en medio de una animacion.
     bool puede_empezar() const;
     // Empieza la animacion y el sonido de usar lo que se tiene en la mano.
-    void empezar(TipoItem en_mano, ModoUso modo, EfectosDeSonido* efectos);
+    void empezar(TipoItem en_mano, ModoUso modo, EfectosDeSonido& efectos);
 
     // Despues de recibir los jugadores: anima y hace sonar a los que hicieron una accion nueva.
     // La primera vez que se ve a alguien solo se anota su numero, sin animar.
-    void seguir_a_los_otros(const EstadoJuego& mundo, uint32_t id_propio, EfectosDeSonido* efectos);
+    void seguir_a_los_otros(const EstadoJuego& mundo, uint32_t id_propio, EfectosDeSonido& efectos);
 
     // En cada cuadro: termina animaciones, hace sonar picos pendientes y pasos.
     void actualizar(const EstadoJuego& mundo, uint32_t id_propio, EfectosDeSonido& efectos);
 
     // El servidor confirmo que se pico: suena el golpe pendiente.
-    void confirmar_golpe_de_pico(EfectosDeSonido* efectos);
+    void confirmar_golpe_de_pico(EfectosDeSonido& efectos);
     // El pico ya sono por otro motivo (se rompio un mineral).
     void descartar_pico_pendiente();
 

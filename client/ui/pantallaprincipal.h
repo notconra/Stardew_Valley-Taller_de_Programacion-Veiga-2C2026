@@ -1,7 +1,6 @@
 #ifndef PANTALLAPRINCIPAL_H
 #define PANTALLAPRINCIPAL_H
 
-#include <QButtonGroup>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMainWindow>
@@ -25,11 +24,6 @@ namespace Ui {
 class PantallaPrincipal;
 }
 
-struct OpcionColor {
-    const char* nombre;
-    ColorRGB rgb;
-};
-
 class PantallaPrincipal : public QMainWindow {
     Q_OBJECT
 
@@ -37,7 +31,7 @@ public:
     PantallaPrincipal(
         ConexionConServidor& conexion, EntradaExitosaAPartida& partida_actual,
         ConfiguracionJugador& configuracion_jugador, QWidget* parent = nullptr);
-    ~PantallaPrincipal();
+    ~PantallaPrincipal() override;
 
     std::string mundo_seleccionado() const;
 
@@ -65,7 +59,7 @@ private slots:
     void restablecer_mundo();
 
 private:
-    Ui::PantallaPrincipal* ui;
+    std::unique_ptr<Ui::PantallaPrincipal> ui;
     void configurar_ventana();
     void vaciar_tarjetas_partidas();
     void actualizar_seleccion_tarjetas();
@@ -80,8 +74,6 @@ private:
         const QSlider* slider_luminosidad, QLabel* etiqueta_matiz, QLabel* etiqueta_saturacion,
         QLabel* etiqueta_luminosidad);
     void actualizar_previsualizacion_personaje();
-    int encontrar_indice_color_cercano(
-        const ColorRGB& color, const OpcionColor* opciones, int cantidad) const;
     ConfiguracionJugador obtener_configuracion_actual() const;
     void llenar_lista_partidas(const ListaPartidas& lista);
     bool procesar_evento_ingreso(const EventoServidor& evento);
@@ -94,7 +86,8 @@ private:
     bool es_modo_unirse = false;
     std::string codigo_partida_a_unirse;
     std::string codigo_partida_seleccionada;
-    std::vector<std::unique_ptr<TarjetaPartida>> tarjetas_partidas;
+    // Propiedad de ui->contenido_scroll_partidas via parent-child de Qt.
+    std::vector<TarjetaPartida*> tarjetas_partidas;
     ConfiguracionJugador& configuracion_jugador;
     CompositorPersonaje compositor_personaje;
     int indice_piel_seleccionada = 0;
@@ -113,7 +106,7 @@ private:
     BotonesMenu botones_menu;
     QPixmap logo_original;
     QPixmap logo_escalado;
-    QTimer* temporizador_animacion = nullptr;
+    QTimer temporizador_animacion;
     float tiempo_animacion = 0.0f;
 };
 
