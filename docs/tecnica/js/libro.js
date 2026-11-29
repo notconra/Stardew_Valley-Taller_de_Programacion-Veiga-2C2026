@@ -3,41 +3,6 @@ const $ = i => document.getElementById(i);
 const ancho = matchMedia('(min-aspect-ratio:1001/1000)');
 let p = [], a = 0;
 
-/* ---------- Mermaid con tema Stardew ---------- */
-const TEMA = {
-  fontFamily: 'Verdana, Arial, Helvetica, sans-serif', fontSize: '30px',
-  primaryColor: '#ffe7b5', primaryTextColor: '#56160c', primaryBorderColor: '#853605',
-  secondaryColor: '#f6b35c', tertiaryColor: '#fff0cc', lineColor: '#853605',
-  textColor: '#56160c', mainBkg: '#ffe7b5', nodeBorder: '#853605', clusterBkg: '#fff0cc',
-  clusterBorder: '#dc7b05', titleColor: '#b3300f', edgeLabelBackground: '#fff0cc',
-  // clases
-  classText: '#56160c',
-  // secuencia
-  actorBkg: '#f6b35c', actorBorder: '#853605', actorTextColor: '#56160c', actorLineColor: '#b14e05',
-  signalColor: '#56160c', signalTextColor: '#56160c', labelBoxBkgColor: '#f6b35c',
-  labelBoxBorderColor: '#853605', labelTextColor: '#56160c', loopTextColor: '#56160c',
-  noteBkgColor: '#fff0cc', noteBorderColor: '#dc7b05', noteTextColor: '#56160c',
-  activationBkgColor: '#ffd58a', activationBorderColor: '#853605', sequenceNumberColor: '#fff0cc'
-};
-async function dibujar() {
-  const figs = [...document.querySelectorAll('figure.diagrama')];
-  if (!figs.length) return;
-  if (!window.mermaid) { figs.forEach(f => f.querySelector('.lienzo').textContent = 'No cargó js/vendor/mermaid.min.js'); return; }
-  try { await document.fonts.load('16px SV'); } catch (e) {}
-  mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'loose', themeVariables: TEMA,
-    flowchart: { htmlLabels: true, curve: 'basis' }, class: { hideEmptyMembersBox: true },
-    sequence: { mirrorActors: false, useMaxWidth: false, actorMargin: 10, messageMargin: 46, width: 230, height: 80, boxMargin: 10, messageFontSize: 36, actorFontSize: 34, noteFontSize: 32, wrap: true } });
-  let n = 0;
-  for (const f of figs) {
-    const src = f.querySelector('script[type="text/plain"]'), box = f.querySelector('.lienzo');
-    try {
-      const { svg } = await mermaid.render('mmd' + (n++), src.textContent.trim());
-      box.innerHTML = svg;
-      const s = box.querySelector('svg'); s.removeAttribute('height'); s.style.maxWidth = '100%';
-    } catch (e) { box.innerHTML = '<div class="error">Error en el diagrama ' + (f.dataset.src || '') + ':\n' + e.message + '</div>'; }
-  }
-}
-
 /* ---------- ajuste de tamaños ---------- */
 function ratio(el) {
   if (el.tagName === 'svg') { const v = el.viewBox && el.viewBox.baseVal; return v && v.height ? v.width / v.height : 1.6; }
@@ -62,7 +27,7 @@ function ajustar(e) {
 /* capturas (.shot) que no entran junto al texto pasan a una página propia */
 function repartir() {
   p.filter(e => !e.classList.contains('indice-pg')).forEach(e => {
-    const f = [...e.querySelectorAll('.shot:not(.falta)')].filter(x => x.querySelector('img').naturalWidth);
+    const f = [...e.querySelectorAll('.shot:not(.falta)')].filter(x => x.querySelector('img') && x.querySelector('img').naturalWidth);
     if (!f.length) return;
     const era = e.classList.contains('ver'); e.classList.add('ver'); ajustar(e);
     const no = f.length > 1 || e.scrollHeight > e.clientHeight + 2; if (!era) e.classList.remove('ver'); if (!no) return;
@@ -291,7 +256,6 @@ ancho.onchange = () => ir(a);
 async function iniciar() {
   p = [...document.querySelectorAll('.page')];
   prepararZoom();
-  await dibujar();
   await document.fonts.ready;
   repartir(); ir(0); cerrar();
 }

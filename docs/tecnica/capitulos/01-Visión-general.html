@@ -9,7 +9,7 @@
 <p>Hay <b>tres ejecutables</b>: el servidor, el cliente y el editor de mapas. Los tres comparten un núcleo de código común con el protocolo, los mensajes, los sockets, las colas y la lectura de TMX.</p></section>
 
 <section class="page fotos" id="vision-arquitectura"><h2>Arquitectura global</h2>
-<figure class="diagrama" data-src="arquitectura-global"><figcaption>Los tres binarios y los archivos que comparten</figcaption></figure>
+<figure class="shot" data-puml="arquitectura-global"><figcaption>Los tres binarios y los archivos que comparten</figcaption></figure>
 <p class="que-mirar"> El cliente nunca decide reglas: solo manda intenciones y dibuja lo que recibe. El servidor concentra el estado y la simulación, y el editor alimenta los mundos que el servidor carga al crear una partida.</p></section>
 
 <section class="page" id="vision-stack"><h2>Stack y decisiones</h2>
