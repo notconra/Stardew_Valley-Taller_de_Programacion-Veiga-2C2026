@@ -1,0 +1,100 @@
+<section class="page" id="lobby-arquitectura"><h2>Máquina de estados</h2>
+<p>En el servidor, toda conexión entrante pasa por la máquina de estados de <code>GestorDeComandos</code>. Cada cliente tiene su propia instancia dentro de <code>ConexionConCliente</code>, así que las transiciones corren siempre en el <b>hilo receptor</b> de esa conexión y nunca hay dos hilos tocando el mismo estado.</p>
+<p>El diseño usa el patrón <b>State</b> sobre <code>EstadoDeConexion</code>: la clase base define un método virtual por comando de protocolo y <b>todos rechazan por defecto</b> (<code>rechazar()</code> envía <code>CodigoError::NO_PERMITIDO</code>). Cada estado concreto sobrescribe solo lo que habilita, sin repetir validaciones de permiso.</p>
+<p>Todos los estados comparten un <code>ContextoDeCliente</code> que sobrevive a los cambios y conserva la referencia a <code>AdministradorDePartidas</code>, la <code>cola_eventos</code> del cliente y su <code>id_cliente</code>. Los comandos propios de la partida no agregan métodos a la jerarquía: caen todos en <code>comando_de_juego()</code>.</p>
+</section>
+
+<section class="page fotos" id="lobby-diag-estados"><h2>Estados de una conexión</h2>
+<figure class="shot" data-puml="estados-conexion"><figcaption>Transiciones de EstadoDeConexion dentro de GestorDeComandos</figcaption></figure>
+<p class="que-mirar">Cada método devuelve un <code>unique_ptr&lt;EstadoDeConexion&gt;</code>: si es <code>nullptr</code>, la conexión sigue en el mismo estado; si devuelve otro objeto, <code>GestorDeComandos::manejar_comando()</code> reemplaza al actual. Al desconectarse, <code>al_desconectar()</code> limpia según el estado vigente.</p>
+</section>
+
+<section class="page" id="lobby-estados-detalle"><h2>Los tres estados</h2>
+<ul>
+<li><b><code>EstadoSinIdentificar</code></b>: estado inicial. Solo acepta <code>Identificarse</code> con <code>id_cliente &gt; 0</code>, lo guarda en <code>contexto.identidad</code> y pasa a <code>EstadoLobby</code>. Cualquier otro comando recibe <code>NO_PERMITIDO</code>.</li>
+<li><b><code>EstadoLobby</code></b>: atiende consultas y operaciones del lobby (<code>ListarPartidas</code>, <code>ListarMundos</code>, <code>VerificarCodigoPartida</code>, <code>CrearPartida</code>, <code>UnirsePartida</code>, <code>RetomarPartida</code>, <code>EliminarPartida</code>). Valida nombres no vacíos y sin espacios antes de tocar el administrador.</li>
+<li><b><code>EstadoEnPartida</code></b>: guarda el código de la partida, el <code>id_jugador</code> y una referencia a la <code>SesionDePartida</code>. Atiende <code>ActivarMultijugador</code> y <code>SalirDePartida</code>, y reenvía todo el resto por <code>comando_de_juego()</code> hacia <code>SesionDePartida::recibir()</code>.</li>
+</ul>
+<p>La clave es que el estado guarda <b>solo lo que existe en ese momento</b>: en el lobby no hay sesión ni jugador, y en la partida sí. Cuando <code>EstadoEnPartida::salir_de_partida()</code> corre, <code>abandonar()</code> libera al jugador y el estado devuelto es un <code>EstadoLobby</code> nuevo; la sesión no se destruye acá, la destruye el administrador si quedó vacía.</p>
+</section>
+
+<section class="page" id="lobby-cliente"><h2>El lobby del lado del cliente</h2>
+<p>El cliente no tiene una máquina de estados formal: tiene una ventana Qt (<code>PantallaPrincipal</code>) que muestra distintas pantallas con un <code>QStackedWidget</code> y envía comandos según lo que el usuario elija. La transición importante la decide el servidor.</p>
+<p>Cuando el usuario confirma la creación o el ingreso, <code>PantallaPrincipal</code> llama a <code>conexion.enviar_comando(...)</code> y después se queda <b>bloqueada</b> en <code>conexion.esperar_evento()</code> hasta que llega <code>EntradaExitosaAPartida</code> o <code>ErrorServidor</code>. Ese bloqueo es seguro porque el hilo receptor del cliente sigue leyendo en paralelo y es quien despierta la cola.</p>
+<p>Si llega el ingreso, guarda el evento en <code>partida_actual</code> y cierra la ventana con <code>this-&gt;close()</code>; <code>QApplication::exec()</code> termina y <code>Cliente::ejecutar()</code> pasa a <code>ejecutar_partida()</code>. Si llega un error, lo traduce con <code>describir_error()</code> y vuelve a habilitar el botón para reintentar.</p>
+</section>
+
+<section class="page" id="lobby-administrador"><h2>Registro de partidas</h2>
+<p><code>AdministradorDePartidas</code> es el monitor global del servidor, protegido por <code>mutex</code>. Al construirse lee <code class="ruta">partidas/partidas.idx</code> con <code>IndicePartidas</code> y carga los metadatos de cada partida guardada (<code>.dat</code>).</p>
+<p>Una decisión clave separa <b>existencia</b> de <b>ejecución</b>:</p>
+<ul>
+<li><b><code>Partida</code></b> es un registro liviano (código <code>P1</code>, <code>P2</code>…, nombre, mundo, flag <code>multijugador</code>, día, segundos y lista de <code>Jugador</code>). Permanece en memoria mientras el servidor viva, aunque no haya nadie conectado.</li>
+<li><b><code>Jugador</code></b> reserva el lugar por <code>id_cliente</code>, asigna un <code>id_jugador</code> secuencial dentro de esa partida y un <code>ColorDeJugador</code> libre. Al desconectarse conserva su lugar con <code>conectado = false</code> para que solo él pueda retomarlo.</li>
+<li><b><code>SesionDePartida</code></b> es la ejecución: el hilo de simulación con su <code>Mundo</code>. Vive en un mapa aparte de <code>unique_ptr</code> y solo mientras haya jugadores conectados.</li>
+</ul>
+<p>Esa separación permite listar, borrar o retomar partidas sin mantener simulaciones encendidas, y deja el registro estable aunque el mundo se cree y se destruya muchas veces.</p>
+</section>
+
+<section class="page fotos" id="lobby-diag-admin"><h2>Clase: AdministradorDePartidas</h2>
+<figure class="shot" data-puml="clase-administrador-partidas"><figcaption>Relaciones entre el registro de partidas y las sesiones activas</figcaption></figure>
+<p><code>Partida</code> pertenece por valor al mapa <code>partidas</code>, mientras que <code>SesionDePartida</code> vive en un mapa separado de <code>unique_ptr</code> solo mientras <code>cantidad_de_conectados() &gt; 0</code>. <code>listar()</code> filtra únicamente las partidas donde <code>es_miembro(id_cliente)</code> es verdadero.</p>
+</section>
+
+<section class="page" id="lobby-flujo-ingreso"><h2>Crear, unirse y retomar</h2>
+<p>El servidor cuida no crear ni destruir hilos bajo el mutex global. El patrón se repite en <code>crear()</code>, <code>unirse()</code> y <code>retomar()</code>:</p>
+<ol>
+<li>Toma el lock, valida la partida y se fija si ya existe una <code>SesionDePartida</code> viva.</li>
+<li>Suelta el lock y, si hace falta, llama a <code>crear_sesion()</code>: lee el <code>.dat</code> si corresponde, arma el <code>Mundo</code> y arranca el hilo de simulación.</li>
+<li>Vuelve a tomar el lock para insertar la sesión y conectar al jugador en la <code>Partida</code>.</li>
+</ol>
+<p>Si dos clientes compiten por entrar primeros a la misma partida guardada, el segundo descubre que la sesión ya existe y descarta la suya (<code>sesion_sobrante</code>) <b>fuera</b> del lock. Después <code>EstadoLobby::entrar_a_partida()</code> encola <code>EntradaExitosaAPartida</code>, registra la cola del cliente con <code>sesion.entrar()</code> y devuelve un <code>EstadoEnPartida</code>.</p>
+<p>El <code>Personaje</code> todavía no está en el <code>Mundo</code>: la sesión anotó el alta en <code>cambios_de_conexion</code> y la aplicará al inicio del próximo tick. Esa demora de un tick es deliberada; mantiene el alta fuera del hilo receptor.</p>
+</section>
+
+<section class="page fotos" id="lobby-diag-secuencia"><h2>Crear o unirse a una partida</h2>
+<figure class="shot" data-puml="secuencia-crear-unirse"><figcaption>Flujo completo desde el lobby Qt hasta el alta en SesionDePartida</figcaption></figure>
+<p class="que-mirar">El hilo receptor del cliente en <code>EstadoLobby</code> responde <code>EntradaExitosaAPartida</code> y recién ahí da de alta al jugador en <code>SesionDePartida</code>. Del lado del cliente, <code>PantallaPrincipal</code> guarda el evento y cierra la ventana Qt para ceder el hilo principal a SDL.</p>
+</section>
+
+<section class="page" id="lobby-errores"><h2>Validaciones y errores</h2>
+<p>Las reglas de negocio del lobby lanzan <code>ErrorDePartida</code>, que <code>EstadoLobby</code> traduce a <code>ErrorServidor</code> con un <code>CodigoError</code>. Los casos principales son:</p>
+<ul>
+<li><b><code>NOMBRE_JUGADOR_REPETIDO</code></b>: otro miembro ya usa ese nombre en la partida (sin distinguir mayúsculas).</li>
+<li><b><code>NOMBRE_PARTIDA_REPETIDO</code></b>: ya existe una partida registrada con el mismo nombre de granja.</li>
+<li><b><code>PARTIDA_LLENA</code></b>: se alcanzó <code>jugadores_maximos</code> al intentar unirse.</li>
+<li><b><code>PARTIDA_INEXISTENTE</code></b>: el código buscado no existe al verificar, unirse, retomar o eliminar.</li>
+<li><b><code>NO_PERMITIDO</code></b>: comando fuera de estado, partida sin multijugador, mundo inválido o intento de eliminar una partida activa.</li>
+<li><b><code>PARTIDA_CERRADA</code></b>: la <code>SesionDePartida</code> asociada murió por un error interno (<code>!esta_viva()</code>).</li>
+</ul>
+<p>Si falla <code>unirse()</code> o <code>retomar()</code> después de haber creado una sesión nueva, <code>EstadoLobby::rechazar_ingreso()</code> llama a <code>limpiar_sesion_si_vacia()</code> para no dejar sesiones huérfanas. La validación de nombres y códigos vacíos se hace antes de tocar el administrador, para no tomar el mutex global por un error trivial.</p>
+</section>
+
+<section class="page" id="lobby-recursos-servidor"><h2>Recursos: lobby vs. partida (servidor)</h2>
+<p>El servidor divide sus recursos en tres niveles de vida para no duplicar datos estáticos ni mantener simulaciones inactivas:</p>
+<ul>
+<li><b>Al arrancar (permanente y solo lectura):</b> <code>RecursosDeJuego</code> carga una sola vez los mapas TMX base, las configuraciones y los catálogos (ítems, cultivos, lotes, objetos, enemigos). Si algo falta en el TOML o en el TMX, el servidor falla antes de aceptar clientes.</li>
+<li><b>En el lobby (liviano):</b> mientras un cliente navega no se instancia ningún <code>Mundo</code>. <code>EstadoLobby</code> solo consulta <code>Partida</code> (metadatos), el disco (<code>partidas.idx</code> / <code>.dat</code>) y <code>CatalogoDeMundos</code>, que escanea <code>mundos/</code> al vuelo para listar los mundos del editor sin reiniciar.</li>
+<li><b>En partida (bajo demanda):</b> <code>SesionDePartida</code> construye su <code>Mundo</code> mutable referenciando <code>RecursosDeJuego</code> al conectarse el primer jugador y lo destruye cuando sale el último. Las partidas guardadas no se cargan hasta que alguien las retoma.</li>
+</ul>
+<p>Así, el costo de tener diez partidas guardadas es solo el de diez registros <code>Partida</code>; el costo de una partida activa es un <code>Mundo</code> y un hilo de tick.</p>
+</section>
+
+<section class="page" id="lobby-recursos-cliente"><h2>Recursos: lobby vs. partida (cliente)</h2>
+<p>En el cliente la separación es igual de estricta porque <code>Cliente::ejecutar()</code> alterna el lobby Qt y la vista SDL secuencialmente en el mismo hilo:</p>
+<ul>
+<li><b>Lobby (<code>PantallaPrincipal</code>):</b> viven <code>ConexionConServidor</code>, la ventana Qt, <code>RecursosUI</code> y los sprites de previsualización del personaje. No están cargados la ventana ni el renderizador SDL, <code>MapaGrafico</code>, las texturas de ítems, el audio de juego ni <code>EstadoDeLaPartida</code>.</li>
+<li><b>Partida (<code>VistaPartida</code>):</b> viven <code>InicioDeSDL</code>, <code>Ventana</code>, <code>Renderizador</code>, los mapas cacheados por estación, los iconos, <code>EfectosDeSonido</code> y el HUD. La <code>QApplication</code> y los widgets del lobby ya se cerraron y destruyeron al salir de <code>ejecutar_lobby()</code>.</li>
+</ul>
+<p>Al elegir un mundo del editor en el lobby, el servidor envía solo su nombre vía <code>ListaMundos</code>; el cliente carga los TMX desde su carpeta local <code>mundos/&lt;nombre&gt;/</code> al entrar en <code>VistaPartida</code>. Si no la tiene, avisa y dibuja el mapa estándar. El servidor, en cambio, carga su propia copia del mundo al crear la sesión.</p>
+</section>
+
+<section class="page" id="lobby-decisiones"><h2>Cómo se pensó el lobby</h2>
+<p>El lobby no es una pantalla del juego: es una <b>antesala de autenticación y reserva</b>. Por eso el estado vive en el servidor y no en el cliente. El cliente puede mentir o cerrarse; el servidor es el que decide quién existe, quién tiene lugar y quién puede entrar.</p>
+<p>Tres decisiones sostienen esa idea:</p>
+<ul>
+<li><b>El estado es por conexión, no global.</b> Dos clientes pueden estar en estados distintos al mismo tiempo sin pisarse. El único punto compartido es <code>AdministradorDePartidas</code>, y se toca con lock.</li>
+<li><b>El lobby no simula.</b> No hay <code>Mundo</code> ni tick hasta que el primer jugador entra. Listar partidas es leer metadatos, no despertar mundos.</li>
+<li><b>Entrar es reservar un lugar y una cola.</b> <code>sesion.entrar()</code> registra la cola de eventos del cliente y anota el alta. A partir de ahí, los comandos de juego van a la cola de la sesión y los eventos vuelven por esa misma cola.</li>
+</ul>
+<p>La transición a <code>EstadoEnPartida</code> es el punto exacto en el que la conexión deja de hablar con el lobby y empieza a hablar con la simulación. Todo lo que sigue en el capítulo 4 ocurre después de ese cambio.</p>
+</section>

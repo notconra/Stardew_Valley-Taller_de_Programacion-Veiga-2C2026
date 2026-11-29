@@ -1,5 +1,5 @@
 <section class="page" id="vision-que-documenta"><h2>Qué documenta este libro</h2>
-<p>Este libro explica <b>cómo está construido</b> el proyecto: qué piezas existen, cómo se comunican, qué hilos corren y por qué se tomaron ciertas decisiones.
+<p>Este libro explica <b>cómo está construido</b> el proyecto: qué piezas existen, cómo se comunican, qué hilos corren y por qué se tomaron ciertas decisiones.</p>
 <p>El recorrido va de lo general a lo particular: primero la arquitectura y la concurrencia, después el lobby, la partida, la lógica de negocio, el cliente y el editor. Al final están el protocolo, los formatos de archivo y la configuración.</p>
 </section>
 
@@ -13,11 +13,12 @@
 <p class="que-mirar"> El cliente nunca decide reglas: solo manda intenciones y dibuja lo que recibe. El servidor concentra el estado y la simulación, y el editor alimenta los mundos que el servidor carga al crear una partida.</p></section>
 
 <section class="page" id="vision-stack"><h2>Stack y decisiones</h2>
-<table><tr><th>Pieza</th><th>Uso</th></tr>
-<tr><td>C++20 + CMake</td><td>Base del servidor, cliente, editor y tests.</td></tr>
-<tr><td>Qt6 Widgets</td><td>Lobby del cliente y editor de mapas.</td></tr>
-<tr><td>SDL2 (+ image, mixer, ttf)</td><td>Vista de la partida, HUD, audio y entrada.</td></tr>
-<tr><td>toml++ / tinyxml2</td><td>Configuración TOML y mapas TMX de Tiled.</td></tr>
-<tr><td>Sockets POSIX + hilos</td><td>Red TCP y concurrencia con colas bloqueantes.</td></tr>
-<tr><td>GoogleTest</td><td>Tests, hoy centrados en el protocolo.</td></tr></table>
+<ul>
+<li><b>C++20 + CMake</b>: base del servidor, cliente, editor y tests.</li>
+<li><b>Qt6 Widgets</b>: lobby del cliente y editor de mapas.</li>
+<li><b>SDL2 (+ image, mixer, ttf)</b>: vista de la partida, HUD, audio y entrada.</li>
+<li><b>toml++ / tinyxml2</b>: configuración TOML y mapas TMX de Tiled.</li>
+<li><b>Sockets POSIX + hilos</b>: red TCP y concurrencia con colas bloqueantes.</li>
+<li><b>GoogleTest</b>: tests, hoy centrados en el protocolo.</li>
+</ul>
 <p><b>El servidor es la autoridad</b>, el cliente es un espejo; <b>cada partida activa tiene su propio hilo</b> de simulación; los hilos se comunican con <b>colas MPMC</b>; y el protocolo es <b>binario y propio</b>, con un catálogo cerrado de mensajes.</p></section>
