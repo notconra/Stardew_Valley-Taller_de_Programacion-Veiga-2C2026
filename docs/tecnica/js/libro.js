@@ -38,9 +38,19 @@ function repartir() {
       f.slice(k, k + 2).forEach(x => n.appendChild(x)); ult.after(n); p.splice(p.indexOf(ult) + 1, 0, n); ult = n;
     }
   });
+  alinear();
   document.querySelectorAll('a[href^="#"]').forEach(l => {
     const d = l.hash && $(l.hash.slice(1)), b = l.querySelector('b:last-child');
     if (d && b && /^\d+$/.test(b.textContent)) b.textContent = p.indexOf(d) + 1;
+  });
+}
+function alinear() {
+  p.filter(e => e.classList.contains('lamina')).forEach(l => {
+    const i = p.indexOf(l);
+    if (i % 2 === 0) return;
+    const n = document.createElement('section');
+    n.className = 'page apertura relleno';
+    l.before(n); p.splice(i, 0, n);
   });
 }
 

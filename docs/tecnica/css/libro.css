@@ -132,3 +132,26 @@ body,#portada{background:linear-gradient(rgba(25,14,6,.38),rgba(25,14,6,.55)),va
 #zoom .zoom-contenido svg{display:block;max-width:none!important;height:auto}
 #zoom .zoom-contenido img{display:block;max-width:none!important;max-height:none!important;height:auto;border:0}
 body.zoom-abierto #ind{display:none!important}
+.indice-n .capitulo h4 a{flex:1;min-width:0;align-items:center;gap:.4em;padding:0;line-height:inherit;color:inherit}
+
+/* apertura de capítulo */
+.libro .page.apertura{--u:1cqw;overflow:hidden;padding:0 .6cqw}
+.ap-estampado,.ap-hoja{position:relative;height:100%;display:flex;align-items:center;justify-content:center;border:calc(var(--u)*1.1) solid transparent;border-image:url(../assets/ui/marcos-recuadros.png) 10 / calc(var(--u)*1.1);image-rendering:pixelated}
+.ap-estampado{background:var(--ap-estampado) center/calc(var(--u)*13) round padding-box,#ffe7b5 padding-box}
+.ap-medallon{width:calc(var(--u)*23);height:calc(var(--u)*23);display:flex;align-items:center;justify-content:center;border:calc(var(--u)*1.8) solid transparent;border-image:url(../assets/ui/marcos-recuadros.png) 10 fill / calc(var(--u)*1.8);image-rendering:pixelated;filter:drop-shadow(0 calc(var(--u)*.6) 0 #85360555)}
+.ap-medallon img{width:78%;height:78%;object-fit:contain;image-rendering:pixelated}
+.ap-hoja{flex-direction:column;gap:calc(var(--u)*2.2);padding:calc(var(--u)*5) calc(var(--u)*3);text-align:center;background:#ffe7b5 padding-box}
+.ap-esquina{position:absolute;width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);background:var(--ap-flor) center/contain no-repeat;top:calc(var(--u)*2);left:calc(var(--u)*2)}
+.ap-esquina:nth-child(2){left:auto;right:calc(var(--u)*2)}
+.ap-esquina:nth-child(3){top:auto;bottom:calc(var(--u)*2)}
+.ap-esquina:nth-child(4){top:auto;left:auto;right:calc(var(--u)*2);bottom:calc(var(--u)*2)}
+.ap-rotulo{font-size:calc(var(--u)*2.6);line-height:1;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;color:#853605}
+.ap-cinta{min-width:calc(var(--u)*16);padding:calc(var(--u)*.8) calc(var(--u)*4);font-size:calc(var(--u)*3.8);line-height:1;color:#fff0cc;background:#b3300f;text-shadow:0 .08em #56160c;box-shadow:inset 0 4px #d2531f,inset 0 -4px #7d1f0a;clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%,10% 50%)}
+.ap-nombre{max-width:100%;font-size:calc(var(--u)*5);line-height:1.15;color:#56160c;text-shadow:-.06em .06em #e8a24a;overflow-wrap:break-word;text-wrap:balance}
+.ap-divisor{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.2);width:85%;flex:none}
+.ap-divisor i{flex:1;height:7px;border-top:3px solid #dc7b05;border-bottom:2px solid #cbb489}
+.ap-divisor span{flex:none;width:calc(var(--u)*4.4);height:calc(var(--u)*4);background:center/contain no-repeat}
+.ap-divisor .ap-brote{background-image:var(--ap-brote)}
+.ap-divisor .ap-estrella{background-image:var(--ap-estrella);width:calc(var(--u)*3);height:calc(var(--u)*3)}
+@media(max-aspect-ratio:1/1){.libro .page.apertura{--u:min(2.1cqw,1.3vh)}}
+@media print{.libro .page.apertura{--u:3.4mm;height:185mm;break-inside:avoid}.libro .page.relleno{display:none}}
