@@ -124,93 +124,95 @@ void MapaGeneral::usar_mundo(
     if (ruta_granja.empty() || ruta_pueblo.empty()) {
         return;
     }
-    const LectorDeMapasTMX lector_granja(ruta_granja);
-    const LectorDeMapasTMX lector_pueblo(ruta_pueblo);
-    const TamanioMapa tamanio_granja = lector_granja.leer_tamanio();
-    const TamanioMapa tamanio_pueblo = lector_pueblo.leer_tamanio();
-    if (tamanio_granja.ancho_en_casillas <= 0 || tamanio_pueblo.ancho_en_casillas <= 0) {
-        std::cerr << "[mapa general] no se pudo leer el mundo " << nombre_mundo << "\n";
-        return;
-    }
+    try {
+        const LectorDeMapasTMX lector_granja(ruta_granja);
+        const LectorDeMapasTMX lector_pueblo(ruta_pueblo);
+        const TamanioMapa tamanio_granja = lector_granja.leer_tamanio();
+        const TamanioMapa tamanio_pueblo = lector_pueblo.leer_tamanio();
 
-    const int ancho_granja = tamanio_granja.ancho_en_casillas * tamanio_granja.ancho_de_casilla;
-    const int alto_granja = tamanio_granja.alto_en_casillas * tamanio_granja.alto_de_casilla;
-    const int ancho_pueblo = tamanio_pueblo.ancho_en_casillas * tamanio_pueblo.ancho_de_casilla;
-    const int alto_pueblo = tamanio_pueblo.alto_en_casillas * tamanio_pueblo.alto_de_casilla;
-    ancho_del_plano = ancho_granja + SEPARACION_DE_LOS_MAPAS + ancho_pueblo;
-    alto_del_plano = std::max(alto_granja, alto_pueblo);
-    bool pueblo_a_la_izquierda = false;
-    for (const TransicionTMX& transicion :
-         lector_granja.cargar_transiciones(CAPA_DE_TRANSICIONES)) {
-        if (transicion.mapa_destino == "Town") {
-            pueblo_a_la_izquierda = transicion.x + transicion.ancho / 2 < ancho_granja / 2;
-        }
-    }
-    const SDL_Rect en_la_granja{
-        pueblo_a_la_izquierda ? ancho_pueblo + SEPARACION_DE_LOS_MAPAS : 0,
-        (alto_del_plano - alto_granja) / 2,
-        ancho_granja,
-        alto_granja};
-    const SDL_Rect en_el_pueblo{
-        pueblo_a_la_izquierda ? 0 : ancho_granja + SEPARACION_DE_LOS_MAPAS,
-        (alto_del_plano - alto_pueblo) / 2,
-        ancho_pueblo,
-        alto_pueblo};
-    zonas = {
-        {"granja",
-         "Granja",
-         en_la_granja,
-         tamanio_granja.ancho_en_casillas,
-         tamanio_granja.alto_en_casillas},
-        {"Town",
-         "Pueblo",
-         en_el_pueblo,
-         tamanio_pueblo.ancho_en_casillas,
-         tamanio_pueblo.alto_en_casillas},
-    };
-
-    // El medio de la casilla de la llegada, o el medio del mapa si no la tiene.
-    const std::vector<LlegadaTMX> llegadas_granja =
-        lector_granja.cargar_llegadas(CAPA_DE_TRANSICIONES);
-    const std::vector<LlegadaTMX> llegadas_pueblo =
-        lector_pueblo.cargar_llegadas(CAPA_DE_TRANSICIONES);
-    const auto punto_de = [](const std::vector<LlegadaTMX>& llegadas,
-                             const SDL_Rect& zona,
-                             const TamanioMapa& tamanio,
-                             const std::string& nombre) {
-        for (const LlegadaTMX& llegada : llegadas) {
-            if (llegada.nombre == nombre) {
-                return SDL_Point{
-                    zona.x + llegada.x + tamanio.ancho_de_casilla / 2,
-                    zona.y + llegada.y + tamanio.alto_de_casilla / 2};
+        const int ancho_granja = tamanio_granja.ancho_en_casillas * tamanio_granja.ancho_de_casilla;
+        const int alto_granja = tamanio_granja.alto_en_casillas * tamanio_granja.alto_de_casilla;
+        const int ancho_pueblo = tamanio_pueblo.ancho_en_casillas * tamanio_pueblo.ancho_de_casilla;
+        const int alto_pueblo = tamanio_pueblo.alto_en_casillas * tamanio_pueblo.alto_de_casilla;
+        ancho_del_plano = ancho_granja + SEPARACION_DE_LOS_MAPAS + ancho_pueblo;
+        alto_del_plano = std::max(alto_granja, alto_pueblo);
+        bool pueblo_a_la_izquierda = false;
+        for (const TransicionTMX& transicion :
+             lector_granja.cargar_transiciones(CAPA_DE_TRANSICIONES)) {
+            if (transicion.mapa_destino == "Town") {
+                pueblo_a_la_izquierda = transicion.x + transicion.ancho / 2 < ancho_granja / 2;
             }
         }
-        return SDL_Point{zona.x + zona.w / 2, zona.y + zona.h / 2};
-    };
-    const SDL_Point casa =
-        punto_de(llegadas_granja, en_la_granja, tamanio_granja, LLEGADA_PUERTA_DE_LA_CASA);
-    const SDL_Point cueva = punto_de(llegadas_granja, en_la_granja, tamanio_granja, LLEGADA_CUEVA);
-    const SDL_Point mercado =
-        punto_de(llegadas_pueblo, en_el_pueblo, tamanio_pueblo, LLEGADA_PUERTA_DEL_MERCADO);
-    const SDL_Point centro =
-        punto_de(llegadas_pueblo, en_el_pueblo, tamanio_pueblo, LLEGADA_PUERTA_DEL_CENTRO);
-    interiores = {
-        {"FarmHouse2", "Casa", casa},
-        {"mercado", "Mercado", mercado},
-        {"centro_comunitario", "Centro comunitario", centro},
-        {"centro_comunitario_arreglado", "Centro comunitario", centro},
-    };
-    lugares = {
-        {"", "Granja", SDL_Point{en_la_granja.x + MARGEN, en_la_granja.y + MARGEN}},
-        {"", "Pueblo", SDL_Point{en_el_pueblo.x + MARGEN, en_el_pueblo.y + MARGEN}},
-        {"", "Casa", casa},
-        {"", "Entrada a la mazmorra", cueva},
-        {"", "Mercado", mercado},
-        {"", "Centro comunitario", centro},
-    };
-    entrada_a_la_mazmorra = cueva;
-    mundo_propio = MundoPropio{nombre_mundo, granja, pueblo, graficos};
-    fondos.clear();
+        const SDL_Rect en_la_granja{
+            pueblo_a_la_izquierda ? ancho_pueblo + SEPARACION_DE_LOS_MAPAS : 0,
+            (alto_del_plano - alto_granja) / 2,
+            ancho_granja,
+            alto_granja};
+        const SDL_Rect en_el_pueblo{
+            pueblo_a_la_izquierda ? 0 : ancho_granja + SEPARACION_DE_LOS_MAPAS,
+            (alto_del_plano - alto_pueblo) / 2,
+            ancho_pueblo,
+            alto_pueblo};
+        zonas = {
+            {"granja",
+             "Granja",
+             en_la_granja,
+             tamanio_granja.ancho_en_casillas,
+             tamanio_granja.alto_en_casillas},
+            {"Town",
+             "Pueblo",
+             en_el_pueblo,
+             tamanio_pueblo.ancho_en_casillas,
+             tamanio_pueblo.alto_en_casillas},
+        };
+
+        // El medio de la casilla de la llegada, o el medio del mapa si no la tiene.
+        const std::vector<LlegadaTMX> llegadas_granja =
+            lector_granja.cargar_llegadas(CAPA_DE_TRANSICIONES);
+        const std::vector<LlegadaTMX> llegadas_pueblo =
+            lector_pueblo.cargar_llegadas(CAPA_DE_TRANSICIONES);
+        const auto punto_de = [](const std::vector<LlegadaTMX>& llegadas,
+                                 const SDL_Rect& zona,
+                                 const TamanioMapa& tamanio,
+                                 const std::string& nombre) {
+            for (const LlegadaTMX& llegada : llegadas) {
+                if (llegada.nombre == nombre) {
+                    return SDL_Point{
+                        zona.x + llegada.x + tamanio.ancho_de_casilla / 2,
+                        zona.y + llegada.y + tamanio.alto_de_casilla / 2};
+                }
+            }
+            return SDL_Point{zona.x + zona.w / 2, zona.y + zona.h / 2};
+        };
+        const SDL_Point casa =
+            punto_de(llegadas_granja, en_la_granja, tamanio_granja, LLEGADA_PUERTA_DE_LA_CASA);
+        const SDL_Point cueva =
+            punto_de(llegadas_granja, en_la_granja, tamanio_granja, LLEGADA_CUEVA);
+        const SDL_Point mercado =
+            punto_de(llegadas_pueblo, en_el_pueblo, tamanio_pueblo, LLEGADA_PUERTA_DEL_MERCADO);
+        const SDL_Point centro =
+            punto_de(llegadas_pueblo, en_el_pueblo, tamanio_pueblo, LLEGADA_PUERTA_DEL_CENTRO);
+        interiores = {
+            {"FarmHouse2", "Casa", casa},
+            {"mercado", "Mercado", mercado},
+            {"centro_comunitario", "Centro comunitario", centro},
+            {"centro_comunitario_arreglado", "Centro comunitario", centro},
+        };
+        lugares = {
+            {"", "Granja", SDL_Point{en_la_granja.x + MARGEN, en_la_granja.y + MARGEN}},
+            {"", "Pueblo", SDL_Point{en_el_pueblo.x + MARGEN, en_el_pueblo.y + MARGEN}},
+            {"", "Casa", casa},
+            {"", "Entrada a la mazmorra", cueva},
+            {"", "Mercado", mercado},
+            {"", "Centro comunitario", centro},
+        };
+        entrada_a_la_mazmorra = cueva;
+        mundo_propio = MundoPropio{nombre_mundo, granja, pueblo, graficos};
+        fondos.clear();
+    } catch (const std::exception& error) {
+        std::cerr << "[mapa general] no se pudo leer el mundo " << nombre_mundo << ": "
+                  << error.what() << "\n";
+    }
 }
 
 Textura MapaGeneral::dibujar_en_una_imagen(
