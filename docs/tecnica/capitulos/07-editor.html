@@ -1,4 +1,3 @@
-<!-- cap: Editor de mapas | icono: granja.png -->
 <section class="page" id="edit-proposito"><h2>Qué es el editor</h2>
 <p>El editor es el tercer ejecutable del proyecto: una aplicación <b>Qt6 independiente</b> con la que se arman los mundos que después elige el servidor al crear una partida. Según el código revisado, no usa red ni hilos propios: todo ocurre en el ciclo de eventos de Qt.</p>
 <p><code class="ruta">editor/main.cpp</code> → <code>main()</code> crea la <code>QApplication</code>, aplica la hoja de estilos <code>estilos_editor.qss</code> (la busca en <code>editor/ui/</code> y, si no está, en <code>../editor/ui/</code>) y abre <code>VentanaPrincipalEditor</code>. Primero la muestra y a los 50 ms la maximiza con <code>QTimer::singleShot</code>.</p>

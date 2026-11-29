@@ -1,4 +1,3 @@
-<!-- cap: Red y concurrencia | icono: empezar.png -->
 <section class="page" id="red-panorama"><h2>De punta a punta</h2>
 <p>El proyecto son dos procesos que hablan por TCP: el <b>cliente</b> y el <b>servidor</b>. Cada uno resuelve la red con la misma idea: <b>dos hilos por conexión</b>, uno que solo lee del socket y otro que solo escribe, y colas bloqueantes <code>Queue&lt;T&gt;</code> entre esos hilos y el resto del programa.</p>
 

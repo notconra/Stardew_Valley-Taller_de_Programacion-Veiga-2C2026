@@ -1,4 +1,3 @@
-<!-- cap: Archivos de configuración | icono: extras.png -->
 <section class="page" id="config-idea">
 <h2>Cómo se pensó la configuración</h2>
 <p>El proyecto necesita que casi todo el comportamiento del juego se pueda ajustar <b>sin recompilar</b>: la velocidad de los jugadores, los ticks por segundo, los precios del mercado, los mapas que carga cada binario, las rutas de los assets, los parámetros de la mazmorra y hasta la probabilidad de lluvia. Elegimos <b>TOML</b> por su legibilidad y por la biblioteca <code>toml++</code> (un solo header, ya incluida en <code class="ruta">common/externo/tomlplusplus/toml.hpp</code>).</p>
