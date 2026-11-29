@@ -66,6 +66,8 @@ struct DefinicionEstampa {
     std::vector<CasillaEstampa> casillas;
 };
 
+class LectorDeMapasTMX;
+
 class CatalogoDeEstampas {
 public:
     // Tiles de agua y ribera de estanque (spring_outdoorsTileSheet.png, firstgid = 129)
@@ -84,22 +86,6 @@ public:
     static constexpr uint32_t TILE_AGUA_BORDE_ESTE = 1378;
     static constexpr uint32_t TILE_AGUA_BORDE_SUR = 1377;
     static constexpr uint32_t TILE_AGUA_FONDO = 1396;
-
-    static constexpr uint32_t TILE_RIBERA_NOROESTE = 312;
-    static constexpr uint32_t TILE_RIBERA_NORTE = 313;
-    static constexpr uint32_t TILE_RIBERA_NORTE_SALIENTE = 340;
-    static constexpr uint32_t TILE_RIBERA_NORESTE = 314;
-    static constexpr uint32_t TILE_RIBERA_OESTE = 337;
-    static constexpr uint32_t TILE_RIBERA_CURVA = 338;
-    static constexpr uint32_t TILE_RIBERA_ESTE = 339;
-    static constexpr uint32_t TILE_RIBERA_ESTE_VERTICAL = 364;
-    static constexpr uint32_t TILE_RIBERA_SUROESTE = 387;
-    static constexpr uint32_t TILE_RIBERA_SUR = 388;
-    static constexpr uint32_t TILE_RIBERA_SURESTE = 389;
-    static constexpr uint32_t TILE_RIBERA_INTERNA_NORESTE = 413;
-    static constexpr uint32_t TILE_RIBERA_INTERNA_SUROESTE = 437;
-    static constexpr uint32_t TILE_RIBERA_INTERNA_SURESTE = 438;
-    static constexpr uint32_t TILE_DETALLE_TIERRA_AGUA = 1422;
 
     // Tile de pasto verde para el perimetro exterior de la granja (spring_outdoorsTileSheet.png)
     static constexpr uint32_t TILE_PASTO_PERIMETRAL = 304;
@@ -166,12 +152,6 @@ public:
     static constexpr uint32_t TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_SUDOESTE = 707;
     static constexpr uint32_t TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_SUDESTE = 739;
 
-    // Tiles de farola urbana (spring_town.png, col 11, filas 28..31)
-    static constexpr uint32_t TILE_FAROLA_LINTERNA = 908;
-    static constexpr uint32_t TILE_FAROLA_CUELLO = 940;
-    static constexpr uint32_t TILE_FAROLA_POSTE = 972;
-    static constexpr uint32_t TILE_FAROLA_BASE = 1004;
-
     // Tiles de valla perimetral de pueblo (spring_town.png)
     // Puntas / piquetes superiores (capa Frente):
     static constexpr uint32_t TILE_VALLA_PUEBLO_PUNTA_NOROESTE = 801;
@@ -200,6 +180,22 @@ public:
     static uint32_t obtener_tile_estructuras_cueva(int fila_local, int columna_local);
 
 private:
+    struct RegistroEstampa {
+        TipoEstampa tipo;
+        const char* nombre;
+        const char* archivo_tmx;
+        uint8_t propiedades_suelo;
+    };
+
+    static constexpr const char* DIRECTORIO_ESTAMPAS = "Assets/Estampas/";
+    static constexpr const char* CAPA_SUELO_TMX = "Back";
+    static constexpr const char* CAPA_ESTRUCTURAS_TMX = "Buildings";
+    static constexpr const char* CAPA_FRENTE_TMX = "Front";
+
+    static void agregar_casillas_de_capa(
+        DefinicionEstampa& estampa, const LectorDeMapasTMX& lector,
+        const std::string& nombre_capa_tmx, TipoCapa capa_destino, uint8_t propiedades);
+    static DefinicionEstampa cargar_estampa_desde_tmx(const RegistroEstampa& registro);
     static const std::map<TipoEstampa, DefinicionEstampa>& obtener_mapa_estampas();
     static const std::map<SectorActual, std::vector<DefinicionEstampa>>&
     obtener_estampas_por_sector();
