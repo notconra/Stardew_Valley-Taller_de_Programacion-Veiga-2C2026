@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <limits>
+#include <iostream>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -79,18 +79,23 @@ bool AdministradorDePartidas::comparar_por_ultima_modificacion(
 }
 
 std::vector<InfoPartida> AdministradorDePartidas::listar(uint32_t id_cliente) const {
-    std::lock_guard<std::mutex> lock(mutex);
-
     std::vector<InfoPartida> info_partidas;
-    for (auto& entrada : const_cast<std::map<std::string, Partida>&>(partidas)) {
-        if (entrada.second.es_miembro(id_cliente)) {
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        for (const auto& entrada : partidas) {
+            if (!entrada.second.es_miembro(id_cliente)) {
+                continue;
+            }
+            InfoPartida info = entrada.second.info(id_cliente);
             auto sesion_it = sesiones.find(entrada.first);
             if (sesion_it != sesiones.end() && sesion_it->second) {
-                entrada.second.actualizar_dia(sesion_it->second->obtener_dia());
-                entrada.second.actualizar_segundos_jugados(
-                    sesion_it->second->obtener_segundos_jugados());
+                const uint32_t dia_actual = sesion_it->second->obtener_dia();
+                if (dia_actual > 0) {
+                    info.dia = dia_actual;
+                }
+                info.segundos_jugados = sesion_it->second->obtener_segundos_jugados();
             }
-            info_partidas.push_back(entrada.second.info(id_cliente));
+            info_partidas.push_back(std::move(info));
         }
     }
 
@@ -205,15 +210,20 @@ void AdministradorDePartidas::verificar_disponibilidad(const std::string& codigo
     }
 }
 
-IngresoAPartida AdministradorDePartidas::unirse(
-    uint32_t id_cliente, const std::string& nombre_jugador, const std::string& codigo_partida,
-    const AparienciaPersonaje& apariencia) {
+IngresoAPartida AdministradorDePartidas::ingresar(
+    uint32_t id_cliente, const std::string& codigo_partida, bool solo_miembros,
+    const std::string& nombre_nuevo, const AparienciaPersonaje& apariencia_nueva) {
     bool hay_sesion = false;
     std::string nombre_mundo_partida;
     {
         std::lock_guard<std::mutex> lock(mutex);
         Partida& partida = buscar_partida(codigo_partida);
         nombre_mundo_partida = partida.obtener_nombre_mundo();
+        if (solo_miembros && !partida.es_miembro(id_cliente)) {
+            throw ErrorDePartida(
+                CodigoError::NO_PERMITIDO,
+                "no sos miembro de la partida \"" + codigo_partida + "\"");
+        }
         const auto existente = sesiones.find(codigo_partida);
         if (existente != sesiones.end()) {
             if (!existente->second->esta_viva()) {
@@ -234,11 +244,16 @@ IngresoAPartida AdministradorDePartidas::unirse(
     std::unique_ptr<SesionDePartida> sesion_sobrante;
     SesionDePartida* sesion = nullptr;
     EntradaExitosaAPartida entrada;
+    std::string nombre_jugador = nombre_nuevo;
     ColorDeJugador color_jugador = ColorDeJugador::AZUL;
+    AparienciaPersonaje apariencia = apariencia_nueva;
     {
         std::lock_guard<std::mutex> lock(mutex);
 
         Partida& partida = buscar_partida(codigo_partida);
+        if (solo_miembros) {
+            apariencia = partida.obtener_apariencia_jugador(id_cliente);
+        }
         auto existente = sesiones.find(codigo_partida);
         bool sesion_insertada_aca = false;
         if (existente != sesiones.end()) {
@@ -248,8 +263,7 @@ IngresoAPartida AdministradorDePartidas::unirse(
                     CodigoError::PARTIDA_CERRADA,
                     "la partida " + codigo_partida + " se cerró por un error interno");
             }
-            // Acá otro hilo creó la sesión asiq se usa esa y esta se descarta
-            // afuera del mutex
+            // Acá otro hilo creó la sesión así que se usa esa y esta se descarta afuera del mutex.
             sesion_sobrante = std::move(sesion_nueva);
             sesion = existente->second.get();
         } else {
@@ -264,7 +278,12 @@ IngresoAPartida AdministradorDePartidas::unirse(
         }
 
         try {
-            entrada = partida.conectar(id_cliente, nombre_jugador, apariencia);
+            if (solo_miembros) {
+                entrada = partida.reconectar(id_cliente);
+                nombre_jugador = partida.nombre_de_jugador(id_cliente);
+            } else {
+                entrada = partida.conectar(id_cliente, nombre_nuevo, apariencia_nueva);
+            }
             color_jugador = partida.color_de_jugador(id_cliente);
         } catch (...) {
             if (sesion_insertada_aca) {
@@ -279,82 +298,15 @@ IngresoAPartida AdministradorDePartidas::unirse(
     return IngresoAPartida{entrada, nombre_jugador, color_jugador, *sesion, apariencia};
 }
 
+IngresoAPartida AdministradorDePartidas::unirse(
+    uint32_t id_cliente, const std::string& nombre_jugador, const std::string& codigo_partida,
+    const AparienciaPersonaje& apariencia) {
+    return ingresar(id_cliente, codigo_partida, false, nombre_jugador, apariencia);
+}
+
 IngresoAPartida AdministradorDePartidas::retomar(
     uint32_t id_cliente, const std::string& codigo_partida) {
-    std::string nombre_jugador;
-    bool hay_sesion = false;
-    std::string nombre_mundo_partida;
-    {
-        std::lock_guard<std::mutex> lock(mutex);
-        Partida& partida = buscar_partida(codigo_partida);
-        nombre_mundo_partida = partida.obtener_nombre_mundo();
-        if (!partida.es_miembro(id_cliente)) {
-            throw ErrorDePartida(
-                CodigoError::NO_PERMITIDO,
-                "no sos miembro de la partida \"" + codigo_partida + "\"");
-        }
-        const auto existente = sesiones.find(codigo_partida);
-        if (existente != sesiones.end()) {
-            if (!existente->second->esta_viva()) {
-                throw ErrorDePartida(
-                    CodigoError::PARTIDA_CERRADA,
-                    "la partida " + codigo_partida + " se cerró por un error interno");
-            }
-            hay_sesion = true;
-        }
-    }
-
-    std::unique_ptr<SesionDePartida> sesion_nueva;
-    if (!hay_sesion) {
-        sesion_nueva = crear_sesion(codigo_partida, nombre_mundo_partida);
-    }
-
-    std::unique_ptr<SesionDePartida> sesion_sobrante;
-    SesionDePartida* sesion = nullptr;
-    EntradaExitosaAPartida entrada;
-    ColorDeJugador color_jugador = ColorDeJugador::AZUL;
-    AparienciaPersonaje apariencia;
-    {
-        std::lock_guard<std::mutex> lock(mutex);
-
-        Partida& partida = buscar_partida(codigo_partida);
-        apariencia = partida.obtener_apariencia_jugador(id_cliente);
-        auto existente = sesiones.find(codigo_partida);
-        bool sesion_insertada_aca = false;
-        if (existente != sesiones.end()) {
-            if (!existente->second->esta_viva()) {
-                sesion_sobrante = std::move(sesion_nueva);
-                throw ErrorDePartida(
-                    CodigoError::PARTIDA_CERRADA,
-                    "la partida " + codigo_partida + " se cerró por un error interno");
-            }
-            sesion_sobrante = std::move(sesion_nueva);
-            sesion = existente->second.get();
-        } else {
-            if (!sesion_nueva) {
-                throw ErrorDePartida(
-                    CodigoError::PARTIDA_CERRADA,
-                    "la partida " + codigo_partida + " se cerró por un error interno");
-            }
-            sesion =
-                sesiones.try_emplace(codigo_partida, std::move(sesion_nueva)).first->second.get();
-            sesion_insertada_aca = true;
-        }
-
-        try {
-            entrada = partida.reconectar(id_cliente);
-            nombre_jugador = partida.nombre_de_jugador(id_cliente);
-            color_jugador = partida.color_de_jugador(id_cliente);
-        } catch (...) {
-            if (sesion_insertada_aca) {
-                auto insertada = sesiones.find(codigo_partida);
-                sesion_sobrante = std::move(insertada->second);
-                sesiones.erase(insertada);
-            }
-            throw;
-        }
-    }
-    return IngresoAPartida{entrada, nombre_jugador, color_jugador, *sesion, apariencia};
+    return ingresar(id_cliente, codigo_partida, true, std::string(), AparienciaPersonaje{});
 }
 
 void AdministradorDePartidas::hacer_multijugador(
@@ -439,7 +391,9 @@ void AdministradorDePartidas::cargar_partida(const std::string& ruta_archivo) {
             if (static_cast<uint32_t>(num) >= proximo_numero_de_partida) {
                 proximo_numero_de_partida = static_cast<uint32_t>(num) + 1;
             }
-        } catch (const std::exception&) {
+        } catch (const std::logic_error& error) {
+            std::cerr << "[partidas] codigo de partida con formato inesperado '" << datos.codigo
+                      << "': " << error.what() << "\n";
         }
     }
 }

@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -60,6 +61,9 @@ private:
     void cargar_partida(const std::string& ruta_archivo);
     std::optional<DatosPartidaGuardada> cargar_datos_guardados(
         const std::string& codigo_partida) const;
+    IngresoAPartida ingresar(
+        uint32_t id_cliente, const std::string& codigo_partida, bool solo_miembros,
+        const std::string& nombre_nuevo, const AparienciaPersonaje& apariencia_nueva);
 
 public:
     AdministradorDePartidas(

@@ -22,6 +22,7 @@
 #include "../juego/cheats/comando_regar.h"
 #include "../juego/cheats/comando_semillas.h"
 #include "../juego/cheats/comando_vida.h"
+#include "catalogo_de_mundos.h"
 
 SesionDePartida::SesionDePartida(
     const std::string& codigo_de_partida, const ConfiguracionPartidaServidor& configuracion_partida,
@@ -37,7 +38,7 @@ SesionDePartida::SesionDePartida(
       guardar_al_terminar_el_dia(std::move(guardar)),
       segundos_jugados_iniciales(datos_guardados.segundos_jugados),
       tiempo_inicio_sesion(std::chrono::steady_clock::now()) {
-    if (!nombre_mundo.empty() && nombre_mundo != "Mundo Estandar") {
+    if (!nombre_mundo.empty() && nombre_mundo != NOMBRE_DEL_MUNDO_ESTANDAR) {
         nombre_mundo_cargado = nombre_mundo;
     }
     chat.agregar_comando(std::make_unique<ComandoAnimal>(mundo));
@@ -189,7 +190,9 @@ void SesionDePartida::run() {
             }
             std::this_thread::sleep_until(proximo_tick);
         }
-    } catch (const std::exception&) {
+    } catch (const std::exception& error) {
+        std::cerr << "[partida " << codigo_partida << "] error interno: " << error.what()
+                  << std::endl;
         difundir_cierre();
     }
 }
@@ -254,11 +257,6 @@ std::vector<DatosJugadorGuardado> SesionDePartida::datos_de_los_jugadores(
         }
     }
     return resultado;
-}
-
-std::vector<std::string> SesionDePartida::obtener_niveles_mazmorra() const {
-    std::lock_guard<std::mutex> lock(mutex_mundo);
-    return mundo.obtener_niveles_mazmorra();
 }
 
 uint32_t SesionDePartida::obtener_dia() const {
