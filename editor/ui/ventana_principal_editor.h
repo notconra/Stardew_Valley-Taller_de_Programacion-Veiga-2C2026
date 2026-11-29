@@ -8,9 +8,10 @@
 #include <QLabel>
 #include <QMainWindow>
 #include <QScrollArea>
+#include <deque>
 #include <string>
-#include <vector>
 
+#include "catalogo_de_terrenos.h"
 #include "definicion_de_mundo.h"
 #include "lienzo_de_edicion.h"
 #include "paleta_de_herramientas.h"
@@ -22,8 +23,8 @@ class VentanaPrincipalEditor : public QMainWindow {
 private:
     DefinicionDeMundo mundo_actual;
     DefinicionDeMundo estado_actual_respaldo;
-    std::vector<DefinicionDeMundo> historial_deshacer;
-    std::vector<DefinicionDeMundo> historial_rehacer;
+    std::deque<DefinicionDeMundo> historial_deshacer;
+    std::deque<DefinicionDeMundo> historial_rehacer;
     std::string ruta_archivo_actual;
     bool hay_cambios_sin_guardar;
 
@@ -41,12 +42,16 @@ private:
     QLabel* etiqueta_dimensiones;
     QLabel* etiqueta_zoom;
 
+    static SectorActual sector_desde_indice(int indice);
+    static bool es_nombre_carpeta_mundo_valido(const std::string& nombre);
+
     void inicializar_interfaz();
     void inicializar_menu();
     void inicializar_barra_de_herramientas();
     void inicializar_barra_de_estado();
     void conectar_senales();
     void actualizar_sector_en_pantalla();
+    void refrescar_mapa_en_lienzo();
     void actualizar_etiqueta_dimensiones();
     void actualizar_etiqueta_nombre_mundo();
     void actualizar_etiqueta_zoom();
@@ -57,6 +62,7 @@ private:
     void actualizar_acciones_historial();
     bool confirmar_descartar_cambios_si_es_necesario();
     bool validar_antes_de_guardar();
+    bool guardar_en_ruta(const std::string& ruta_destino, const std::string& nombre_mundo);
     MapaEditable* obtener_mapa_activo();
 
 protected:
@@ -79,6 +85,7 @@ private slots:
 
 public:
     explicit VentanaPrincipalEditor(QWidget* padre = nullptr);
+    ~VentanaPrincipalEditor() override;
 };
 
 #endif  // VENTANA_PRINCIPAL_EDITOR_H

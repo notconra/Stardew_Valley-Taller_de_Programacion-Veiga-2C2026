@@ -4,6 +4,8 @@
 #include <QButtonGroup>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QIcon>
+#include <QPixmap>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -33,6 +35,7 @@ private:
     std::vector<QPushButton*> botones_estampas;
     QPushButton* boton_muro_perimetral;
 
+    SectorActual sector_actual;
     QPixmap pixmap_tileset;
     DefinicionTilesetTMX datos_tileset;
     TipoEstampa estampa_recto_activa;
@@ -47,6 +50,9 @@ private:
     uint32_t id_tile_esquina_interior_activa;
 
     QPushButton* crear_boton_modo(const QString& texto, ModoEditor modo);
+    QIcon crear_icono_tile(
+        const QPixmap& pixmap_origen, uint32_t id_tile, uint32_t primer_gid, int columnas,
+        int ancho_tile, int alto_tile) const;
     void limpiar_botones_de_tiles();
     void limpiar_botones_de_estampas();
     void desmarcar_grupo(QButtonGroup* grupo);

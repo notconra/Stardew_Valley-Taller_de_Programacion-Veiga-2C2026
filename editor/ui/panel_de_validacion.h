@@ -8,6 +8,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <map>
 #include <vector>
 
 #include "catalogo_de_terrenos.h"
@@ -18,6 +19,11 @@ class PanelDeValidacion : public QWidget {
     Q_OBJECT
 
 private:
+    struct ConfiguracionBotonEntidad {
+        TipoEntidad entidad;
+        const char* texto;
+    };
+
     QVBoxLayout* layout_principal;
 
     QGroupBox* caja_entidades;
@@ -29,6 +35,9 @@ private:
     QLabel* etiqueta_titulo;
     QLabel* etiqueta_estado_general;
     QListWidget* lista_errores;
+
+    static const std::map<SectorActual, std::vector<ConfiguracionBotonEntidad>>&
+    obtener_entidades_por_sector();
 
     void inicializar_seccion_entidades();
     void limpiar_botones_entidades();

@@ -16,8 +16,11 @@ enum class ModoEditor : uint8_t {
 
 class ConfiguracionEntidadesEditor {
 public:
-    static std::string obtener_nombre(TipoEntidad entidad);
+    ConfiguracionEntidadesEditor() = delete;
+
+    static const std::string& obtener_nombre(TipoEntidad entidad);
     static void consultar_dimensiones_por_defecto(TipoEntidad entidad, int& ancho, int& alto);
+    static bool es_puesto_comerciante(TipoEntidad entidad);
 };
 
 #endif  // TIPO_HERRAMIENTA_EDITOR_H

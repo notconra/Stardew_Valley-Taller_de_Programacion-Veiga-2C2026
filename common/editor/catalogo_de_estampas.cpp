@@ -342,7 +342,6 @@ bool CatalogoDeEstampas::es_estampa_decorativa(TipoEstampa tipo) {
         case TipoEstampa::MERCADO_ESTANTERIA_DERECHA:
         case TipoEstampa::MERCADO_PLANTA_MACETA:
         case TipoEstampa::CAVERNA_POZO_AGUA:
-        case TipoEstampa::CAVERNA_ANDAMIO_MINERO:
         case TipoEstampa::CAVERNA_CARTEL_PELIGRO:
         case TipoEstampa::CAVERNA_VAGONETA_CARBON:
         case TipoEstampa::CAVERNA_MESA_Y_BARRIL:

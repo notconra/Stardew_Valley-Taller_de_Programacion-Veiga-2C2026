@@ -1,5 +1,6 @@
 #include "exportador_de_sector_tmx.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <map>
 #include <string>
@@ -715,9 +716,9 @@ void ExportadorDeSectorTMX::casilla_delante_de_la_puerta(
         columna = primera_columna - 1;
         fila = primera_fila;
     } else if (primera_fila <= 0) {
-        fila = primera_fila + filas;
+        fila = 1;
     } else if (primera_fila + filas >= mapa.obtener_cantidad_de_filas()) {
-        fila = primera_fila - 1;
+        fila = std::max(0, primera_fila - 2);
     }
 }
 
@@ -840,6 +841,8 @@ void ExportadorDeSectorTMX::exportar_entidades(const MapaEditable& mapa) {
             posicion_x_pixeles = (columna + 5) * ANCHO_TILE_PIXELES;
             posicion_y_pixeles = (fila + 8) * ALTO_TILE_PIXELES;
             ancho_pixeles = ANCHO_TILE_PIXELES * 2;
+            alto_pixeles = ALTO_TILE_PIXELES * 2;
+        } else if (MapaEditable::es_transicion_de_borde(tipo) && fila == 0) {
             alto_pixeles = ALTO_TILE_PIXELES * 2;
         }
 
