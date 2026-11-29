@@ -15,6 +15,7 @@ function medir(el, alto) {
 function ajustar(e) {
   if (!e.classList.contains('ver')) return;
   e.style.fontSize = '';
+  if (e.classList.contains('indice-pg')) return;
   const H = e.clientHeight;
   const im = [...e.querySelectorAll('.shot:not(.falta) img')];
   const dg = [...e.querySelectorAll('.diagrama svg')];
@@ -38,11 +39,58 @@ function repartir() {
       f.slice(k, k + 2).forEach(x => n.appendChild(x)); ult.after(n); p.splice(p.indexOf(ult) + 1, 0, n); ult = n;
     }
   });
+}
+function componer() {
+  document.querySelectorAll('.relleno').forEach(e => e.remove());
+  paginarIndice();
+  p = [...document.querySelectorAll('.page')];
   alinear();
   document.querySelectorAll('a[href^="#"]').forEach(l => {
     const d = l.hash && $(l.hash.slice(1)), b = l.querySelector('b:last-child');
     if (d && b && /^\d+$/.test(b.textContent)) b.textContent = p.indexOf(d) + 1;
   });
+}
+let capitulos;
+function paginarIndice() {
+  const viejas = [...document.querySelectorAll('.indice-pg')];
+  if (!viejas.length) return;
+  capitulos = capitulos || [...document.querySelectorAll('.indice-pg .capitulo')].map(c => (
+    { titulo: c.querySelector('h4'), links: [...c.querySelectorAll(':scope > a')] }
+  ));
+  const libro = viejas[0].parentNode, siguiente = viejas[viejas.length - 1].nextElementSibling;
+  viejas.forEach(e => e.remove());
+  const hojas = [];
+  let hoja, lista, bloque;
+  const sobra = () => hoja.scrollHeight > hoja.clientHeight + 1;
+  const nuevaHoja = () => {
+    if (hoja) hoja.classList.remove('ver');
+    hoja = document.createElement('section'); hoja.className = 'page indice-pg ver';
+    hoja.innerHTML = '<h2>Índice</h2><div class="indice-n"></div>';
+    lista = hoja.lastChild; libro.insertBefore(hoja, siguiente);
+    hojas.push(hoja); hoja.id = 'indice-' + hojas.length;
+  };
+  const nuevoBloque = (titulo, sigue) => {
+    bloque = document.createElement('div'); bloque.className = sigue ? 'capitulo sigue' : 'capitulo';
+    bloque.appendChild(titulo.cloneNode(true)); lista.appendChild(bloque);
+  };
+  nuevaHoja();
+  capitulos.forEach(({ titulo, links }) => {
+    nuevoBloque(titulo, false);
+    if (sobra() && lista.children.length > 1) { bloque.remove(); nuevaHoja(); nuevoBloque(titulo, false); }
+    let puestos = 0, empezado = false;
+    links.forEach(l => {
+      bloque.appendChild(l);
+      if (sobra() && (puestos || lista.children.length > 1)) {
+        l.remove();
+        if (!puestos) bloque.remove();
+        empezado = empezado || puestos > 0;
+        nuevaHoja(); nuevoBloque(titulo, empezado); bloque.appendChild(l);
+        puestos = 0;
+      }
+      puestos++;
+    });
+  });
+  hoja.classList.remove('ver');
 }
 function alinear() {
   p.filter(e => e.classList.contains('lamina')).forEach(l => {
@@ -259,15 +307,23 @@ document.addEventListener('click', e => {
   }
   if (e.target.matches('.shot img')) abrirZoom('img', e.target.src);
 });
-addEventListener('resize', () => { ir(a); if (zoom.classList.contains('abierto')) ajustarZoom(); });
-ancho.onchange = () => ir(a);
+function recomponer() {
+  if (!listo) return;
+  const actual = p[a];
+  componer();
+  const i = p.indexOf(actual);
+  ir(i < 0 ? a : i);
+}
+addEventListener('resize', () => { recomponer(); if (zoom.classList.contains('abierto')) ajustarZoom(); });
+ancho.onchange = recomponer;
+let listo = false;
 
 /* ---------- arranque ---------- */
 async function iniciar() {
   p = [...document.querySelectorAll('.page')];
   prepararZoom();
   await document.fonts.ready;
-  repartir(); ir(0); cerrar();
+  repartir(); componer(); listo = true; ir(0); cerrar();
 }
 addEventListener('load', iniciar);
 })();

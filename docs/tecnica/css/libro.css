@@ -133,6 +133,10 @@ body,#portada{background:linear-gradient(rgba(25,14,6,.38),rgba(25,14,6,.55)),va
 #zoom .zoom-contenido img{display:block;max-width:none!important;max-height:none!important;height:auto;border:0}
 body.zoom-abierto #ind{display:none!important}
 .indice-n .capitulo h4 a{flex:1;min-width:0;align-items:center;gap:.4em;padding:0;line-height:inherit;color:inherit}
+.libro .page.indice-pg{overflow:hidden}
+.libro .indice-pg .indice-n{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;height:auto;gap:1em;padding:.4em 0 .6em}
+.libro .indice-pg .capitulo.sigue h4 a::after{content:"(cont.)";font-size:.7em;color:#853605}
+@media(max-aspect-ratio:1/1){.libro .page.indice-pg{font-size:4.2cqw}}
 
 /* apertura de capítulo */
 .libro .page.apertura{--u:1cqw;overflow:hidden;padding:0 .6cqw}
