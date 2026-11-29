@@ -1,9 +1,9 @@
 #include "gestor_texturas_personaje.h"
 
-#include <SDL2/SDL_image.h>
-
 #include <stdexcept>
 #include <string>
+
+#include "../sdl/superficie.h"
 
 namespace {
 
@@ -38,119 +38,121 @@ bool GestorTexturasPersonaje::mismo_color(
     return r == esperado.r && g == esperado.g && b == esperado.b;
 }
 
-SDL_Texture* GestorTexturasPersonaje::crear_textura_cuerpo(
+Textura GestorTexturasPersonaje::crear_textura_cuerpo(
     const AparienciaPersonaje& apariencia, SDL_Renderer* renderer) const {
     const char* ruta = apariencia.es_femenino ? RUTA_CUERPO_FEMENINO : RUTA_CUERPO_MASCULINO;
-    SDL_Surface* superficie_cuerpo = IMG_Load(ruta);
-    if (!superficie_cuerpo) {
+    Superficie superficie_cruda(ruta);
+
+    Superficie superficie_cuerpo(
+        SDL_ConvertSurfaceFormat(superficie_cruda.ptr(), SDL_PIXELFORMAT_RGBA32, 0));
+    if (superficie_cuerpo.ptr() == nullptr) {
         throw std::runtime_error(
-            std::string("No se pudo cargar la imagen del cuerpo ") + ruta + ": " + IMG_GetError());
+            std::string("No se pudo convertir el formato de la imagen ") + ruta + ": " +
+            SDL_GetError());
     }
 
-    SDL_Surface* superficie_rgba =
-        SDL_ConvertSurfaceFormat(superficie_cuerpo, SDL_PIXELFORMAT_RGBA32, 0);
-    SDL_FreeSurface(superficie_cuerpo);
-    superficie_cuerpo = superficie_rgba;
-
-    SDL_PixelFormat* formato = superficie_cuerpo->format;
+    SDL_Surface* cuerpo = superficie_cuerpo.ptr();
+    SDL_PixelFormat* formato = cuerpo->format;
 
     // Aplicar tono de piel
     if (apariencia.indice_piel > 0) {
-        SDL_Surface* superficie_pieles = IMG_Load(RUTA_HOJA_PIELES);
-        if (superficie_pieles) {
-            SDL_Surface* superficie_pieles_rgba =
-                SDL_ConvertSurfaceFormat(superficie_pieles, SDL_PIXELFORMAT_RGBA32, 0);
-            SDL_FreeSurface(superficie_pieles);
+        Superficie superficie_pieles(RUTA_HOJA_PIELES);
 
-            if (apariencia.indice_piel < superficie_pieles_rgba->h) {
-                Uint32* pixeles_piel = static_cast<Uint32*>(superficie_pieles_rgba->pixels);
-                int paso_fila_pieles = superficie_pieles_rgba->pitch / sizeof(Uint32);
+        Superficie superficie_pieles_rgba(
+            SDL_ConvertSurfaceFormat(superficie_pieles.ptr(), SDL_PIXELFORMAT_RGBA32, 0));
+        if (superficie_pieles_rgba.ptr() == nullptr) {
+            throw std::runtime_error(
+                std::string("No se pudo convertir el formato de la hoja de pieles: ") +
+                SDL_GetError());
+        }
 
-                SDL_Color base_sombra{0, 0, 0, 255};
-                SDL_Color base_medio{0, 0, 0, 255};
-                SDL_Color base_brillo{0, 0, 0, 255};
-                SDL_GetRGBA(
-                    pixeles_piel[0],
-                    superficie_pieles_rgba->format,
-                    &base_sombra.r,
-                    &base_sombra.g,
-                    &base_sombra.b,
-                    &base_sombra.a);
-                SDL_GetRGBA(
-                    pixeles_piel[1],
-                    superficie_pieles_rgba->format,
-                    &base_medio.r,
-                    &base_medio.g,
-                    &base_medio.b,
-                    &base_medio.a);
-                SDL_GetRGBA(
-                    pixeles_piel[2],
-                    superficie_pieles_rgba->format,
-                    &base_brillo.r,
-                    &base_brillo.g,
-                    &base_brillo.b,
-                    &base_brillo.a);
+        SDL_Surface* pieles = superficie_pieles_rgba.ptr();
+        if (apariencia.indice_piel < pieles->h) {
+            Uint32* pixeles_piel = static_cast<Uint32*>(pieles->pixels);
+            int paso_fila_pieles = pieles->pitch / sizeof(Uint32);
 
-                int indice_fila = apariencia.indice_piel * paso_fila_pieles;
-                SDL_Color dest_sombra{0, 0, 0, 255};
-                SDL_Color dest_medio{0, 0, 0, 255};
-                SDL_Color dest_brillo{0, 0, 0, 255};
-                SDL_GetRGBA(
-                    pixeles_piel[indice_fila + 0],
-                    superficie_pieles_rgba->format,
-                    &dest_sombra.r,
-                    &dest_sombra.g,
-                    &dest_sombra.b,
-                    &dest_sombra.a);
-                SDL_GetRGBA(
-                    pixeles_piel[indice_fila + 1],
-                    superficie_pieles_rgba->format,
-                    &dest_medio.r,
-                    &dest_medio.g,
-                    &dest_medio.b,
-                    &dest_medio.a);
-                SDL_GetRGBA(
-                    pixeles_piel[indice_fila + 2],
-                    superficie_pieles_rgba->format,
-                    &dest_brillo.r,
-                    &dest_brillo.g,
-                    &dest_brillo.b,
-                    &dest_brillo.a);
+            SDL_Color base_sombra{0, 0, 0, 255};
+            SDL_Color base_medio{0, 0, 0, 255};
+            SDL_Color base_brillo{0, 0, 0, 255};
+            SDL_GetRGBA(
+                pixeles_piel[0],
+                pieles->format,
+                &base_sombra.r,
+                &base_sombra.g,
+                &base_sombra.b,
+                &base_sombra.a);
+            SDL_GetRGBA(
+                pixeles_piel[1],
+                pieles->format,
+                &base_medio.r,
+                &base_medio.g,
+                &base_medio.b,
+                &base_medio.a);
+            SDL_GetRGBA(
+                pixeles_piel[2],
+                pieles->format,
+                &base_brillo.r,
+                &base_brillo.g,
+                &base_brillo.b,
+                &base_brillo.a);
 
-                Uint32* pixeles_cuerpo = static_cast<Uint32*>(superficie_cuerpo->pixels);
-                int total_pixeles =
-                    (superficie_cuerpo->pitch / sizeof(Uint32)) * superficie_cuerpo->h;
+            int indice_fila = apariencia.indice_piel * paso_fila_pieles;
+            SDL_Color dest_sombra{0, 0, 0, 255};
+            SDL_Color dest_medio{0, 0, 0, 255};
+            SDL_Color dest_brillo{0, 0, 0, 255};
+            SDL_GetRGBA(
+                pixeles_piel[indice_fila + 0],
+                pieles->format,
+                &dest_sombra.r,
+                &dest_sombra.g,
+                &dest_sombra.b,
+                &dest_sombra.a);
+            SDL_GetRGBA(
+                pixeles_piel[indice_fila + 1],
+                pieles->format,
+                &dest_medio.r,
+                &dest_medio.g,
+                &dest_medio.b,
+                &dest_medio.a);
+            SDL_GetRGBA(
+                pixeles_piel[indice_fila + 2],
+                pieles->format,
+                &dest_brillo.r,
+                &dest_brillo.g,
+                &dest_brillo.b,
+                &dest_brillo.a);
 
-                for (int i = 0; i < total_pixeles; ++i) {
-                    Uint8 r = 0;
-                    Uint8 g = 0;
-                    Uint8 b = 0;
-                    Uint8 a = 0;
-                    SDL_GetRGBA(pixeles_cuerpo[i], formato, &r, &g, &b, &a);
+            Uint32* pixeles_cuerpo = static_cast<Uint32*>(cuerpo->pixels);
+            int total_pixeles = (cuerpo->pitch / sizeof(Uint32)) * cuerpo->h;
 
-                    if (a == 0) {
-                        continue;
-                    }
+            for (int i = 0; i < total_pixeles; ++i) {
+                Uint8 r = 0;
+                Uint8 g = 0;
+                Uint8 b = 0;
+                Uint8 a = 0;
+                SDL_GetRGBA(pixeles_cuerpo[i], formato, &r, &g, &b, &a);
 
-                    if (mismo_color(r, g, b, base_sombra)) {
-                        pixeles_cuerpo[i] =
-                            SDL_MapRGBA(formato, dest_sombra.r, dest_sombra.g, dest_sombra.b, a);
-                    } else if (mismo_color(r, g, b, base_medio)) {
-                        pixeles_cuerpo[i] =
-                            SDL_MapRGBA(formato, dest_medio.r, dest_medio.g, dest_medio.b, a);
-                    } else if (mismo_color(r, g, b, base_brillo)) {
-                        pixeles_cuerpo[i] =
-                            SDL_MapRGBA(formato, dest_brillo.r, dest_brillo.g, dest_brillo.b, a);
-                    }
+                if (a == 0) {
+                    continue;
+                }
+
+                if (mismo_color(r, g, b, base_sombra)) {
+                    pixeles_cuerpo[i] =
+                        SDL_MapRGBA(formato, dest_sombra.r, dest_sombra.g, dest_sombra.b, a);
+                } else if (mismo_color(r, g, b, base_medio)) {
+                    pixeles_cuerpo[i] =
+                        SDL_MapRGBA(formato, dest_medio.r, dest_medio.g, dest_medio.b, a);
+                } else if (mismo_color(r, g, b, base_brillo)) {
+                    pixeles_cuerpo[i] =
+                        SDL_MapRGBA(formato, dest_brillo.r, dest_brillo.g, dest_brillo.b, a);
                 }
             }
-            SDL_FreeSurface(superficie_pieles_rgba);
         }
     }
 
     // Aplicar color de ojos
-    Uint32* pixeles_cuerpo = static_cast<Uint32*>(superficie_cuerpo->pixels);
-    int total_pixeles = (superficie_cuerpo->pitch / sizeof(Uint32)) * superficie_cuerpo->h;
+    Uint32* pixeles_cuerpo = static_cast<Uint32*>(cuerpo->pixels);
+    int total_pixeles = (cuerpo->pitch / sizeof(Uint32)) * cuerpo->h;
 
     for (int i = 0; i < total_pixeles; ++i) {
         Uint8 r = 0;
@@ -173,10 +175,8 @@ SDL_Texture* GestorTexturasPersonaje::crear_textura_cuerpo(
         }
     }
 
-    SDL_Texture* textura_cuerpo = SDL_CreateTextureFromSurface(renderer, superficie_cuerpo);
-    SDL_FreeSurface(superficie_cuerpo);
-
-    if (!textura_cuerpo) {
+    Textura textura_cuerpo(SDL_CreateTextureFromSurface(renderer, cuerpo));
+    if (textura_cuerpo.ptr() == nullptr) {
         throw std::runtime_error(std::string("No se pudo crear textura cuerpo: ") + SDL_GetError());
     }
 

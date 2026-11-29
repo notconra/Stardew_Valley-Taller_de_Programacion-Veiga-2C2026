@@ -3,7 +3,8 @@
 #include <stdexcept>
 #include <string>
 
-Renderizador::Renderizador(Ventana& ventana, const ConfiguracionSDL& configuracion) {
+Renderizador::Renderizador(const Ventana& ventana, const ConfiguracionSDL& configuracion)
+    : renderer(nullptr) {
     // acelerado = true usa el renderer de GPU (OpenGL, etc.).
     // acelerado = false usa el renderer por software de SDL, que dibuja con la CPU.
     // Pedir SDL_RENDERER_ACCELERATED solo "prefiere" la
@@ -21,9 +22,11 @@ Renderizador::Renderizador(Ventana& ventana, const ConfiguracionSDL& configuraci
 }
 
 Renderizador::~Renderizador() {
-    SDL_DestroyRenderer(renderer);
+    if (renderer != nullptr) {
+        SDL_DestroyRenderer(renderer);
+    }
 }
 
-SDL_Renderer* Renderizador::ptr() {
+SDL_Renderer* Renderizador::ptr() const {
     return renderer;
 }

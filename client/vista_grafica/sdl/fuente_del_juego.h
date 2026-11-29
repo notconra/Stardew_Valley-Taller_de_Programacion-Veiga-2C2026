@@ -22,6 +22,8 @@ private:
     std::unique_ptr<TTF_Font, void (*)(TTF_Font*)> fuente;
     mutable CacheDeTexto textos;
 
+    TTF_Font* abrir_fuente(const std::string& ruta, int tamano_en_puntos) const;
+
 public:
     FuenteDelJuego(SDL_Renderer* renderer, const std::string& ruta, int tamano_en_puntos);
 

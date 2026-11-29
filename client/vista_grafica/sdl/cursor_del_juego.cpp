@@ -1,21 +1,15 @@
 #include "cursor_del_juego.h"
 
-#include <SDL2/SDL_image.h>
+#include <stdexcept>
+#include <string>
 
-#include <iostream>
+#include "superficie.h"
 
-CursorDelJuego::CursorDelJuego() {
-    SDL_Surface* imagen = IMG_Load(RUTA_ASSET);
-    if (imagen == nullptr) {
-        std::cerr << "[Error] no se pudo cargar " << RUTA_ASSET << ": " << IMG_GetError()
-                  << std::endl;
-        return;
-    }
-    cursor = SDL_CreateColorCursor(imagen, 0, 0);
-    SDL_FreeSurface(imagen);
+CursorDelJuego::CursorDelJuego() : cursor(nullptr) {
+    Superficie imagen(RUTA_ASSET);
+    cursor = SDL_CreateColorCursor(imagen.ptr(), 0, 0);
     if (cursor == nullptr) {
-        std::cerr << "[Error] no se pudo crear el cursor: " << SDL_GetError() << std::endl;
-        return;
+        throw std::runtime_error(std::string("no se pudo crear el cursor: ") + SDL_GetError());
     }
     SDL_SetCursor(cursor);
 }

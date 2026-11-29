@@ -6,9 +6,11 @@
 #include <string>
 #include <vector>
 
+#include "../sdl/textura.h"
+
 struct ImagenChat {
     std::string nombre;
-    SDL_Texture* textura = nullptr;
+    Textura textura;
 };
 
 // Imágenes del chat cargadas desde una carpeta: cada .png o .gif es una imagen y su nombre es el
@@ -30,12 +32,10 @@ public:
     // nullptr si no hay ninguna imagen con ese nombre.
     const ImagenChat* buscar(const std::string& nombre) const;
 
-    ~CatalogoDeImagenes();
+    ~CatalogoDeImagenes() = default;
 
 private:
     std::vector<ImagenChat> imagenes;
-
-    void liberar();
 };
 
 #endif

@@ -15,7 +15,7 @@ private:
 
     bool mismo_color(Uint8 r, Uint8 g, Uint8 b, const SDL_Color& esperado) const;
 
-    SDL_Texture* crear_textura_cuerpo(
+    Textura crear_textura_cuerpo(
         const AparienciaPersonaje& apariencia, SDL_Renderer* renderer) const;
 
 public:
