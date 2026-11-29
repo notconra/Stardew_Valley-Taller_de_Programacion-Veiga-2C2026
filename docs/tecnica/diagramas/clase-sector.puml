@@ -1,0 +1,41 @@
+@startuml
+left to right direction
+
+class Sector {
+  id : string
+  avisar()
+  actualizar()
+}
+
+class Mapa {
+  ancho_en_casillas()
+  buscar_llegada()
+}
+
+class Colisiones {
+  es_transitable()
+}
+
+class Jugadores {
+  agregar_en()
+  actualizar()
+  en_transicion()
+}
+
+class GestorDeObjetos {
+  colocar()
+  retirar()
+}
+
+class Drops {
+  soltar()
+  recoger()
+}
+
+Sector --> Mapa : const&
+Sector *-- Colisiones
+Sector *-- Jugadores
+Sector *-- GestorDeObjetos
+Sector *-- Drops
+Jugadores --> Colisiones
+@enduml

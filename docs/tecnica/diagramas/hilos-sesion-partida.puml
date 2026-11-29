@@ -1,0 +1,14 @@
+@startuml
+rectangle "ReceptorDeComandos (xN)" as Rec
+queue "comandos\nQueue<ComandoDeJugador>" as QCmd
+rectangle "SesionDePartida::run()\n+ Mundo (mutex_mundo)" as Ses
+collections "clientes\n(mutex_clientes)" as Cli
+queue "cola_eventos (xN)\nQueue<EventoServidor>" as QEv
+rectangle "EmisorDeEventos (xN)" as Emi
+
+Rec -right-> QCmd : recibir() -> push()
+QCmd -right-> Ses : procesar_comandos()\ntry_pop()
+Ses -down-> Cli : Notificador\na_jugador / a_todos
+Cli -left-> QEv : try_push()
+QEv -left-> Emi : pop()
+@enduml

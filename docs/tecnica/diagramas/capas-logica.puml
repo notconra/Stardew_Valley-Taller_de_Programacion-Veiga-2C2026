@@ -1,0 +1,22 @@
+@startuml
+top to bottom direction
+
+rectangle "RecursosDeJuego\nmapas, catálogos y configuración" as Rec
+rectangle "Mundo\nrouter y estado vivo" as Mun
+rectangle "Controladores\nreglas de cada feature" as Ctrl
+rectangle "Gestores\ndatos de cada subsistema" as Gest
+rectangle "Sectores\nmapa + estado mutable" as Sec
+rectangle "Personajes\ninventario, stats, buzón" as Per
+rectangle "Notificador\nsalida hacia los clientes" as Not
+
+Rec --> Mun : const&
+Mun *-- Ctrl
+Mun *-- Gest
+Mun *-- Per
+Gest *-- Sec
+Ctrl --> Gest
+Ctrl --> Per
+Ctrl --> Rec
+Ctrl --> Not
+Sec --> Not
+@enduml

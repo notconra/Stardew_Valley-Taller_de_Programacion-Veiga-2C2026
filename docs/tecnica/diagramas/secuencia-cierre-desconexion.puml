@@ -1,0 +1,16 @@
+@startuml
+participant "ReceptorDeComandos" as Rec
+participant "GestorDeComandos" as Gestor
+participant "EmisorDeEventos" as Emi
+participant "ConexionConCliente" as Cnx
+
+Rec -> Rec : recibir_comando() == false / error
+Rec -> Gestor : al_desconectar()
+Gestor -> Gestor : salir de partida (si estaba)
+Rec -> Cnx : cola_eventos.close()
+Emi -> Emi : cola_eventos.pop() -> ClosedQueue
+Emi -> Cnx : avisar_fin_de_envio() -> cerrar()
+Cnx -> Cnx : lock(mutex_de_cierre)\nya_esta_cerrada = true
+Cnx -> Cnx : socket.shutdown(SHUT_RDWR)
+note over Cnx : Aceptador ve !esta_viva()\ny destruye (join a ambos hilos)
+@enduml

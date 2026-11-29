@@ -1,0 +1,20 @@
+@startuml
+participant LienzoDeEdicion
+participant VentanaPrincipalEditor
+participant ValidadorDeMundo
+participant PanelDeValidacion
+
+[-> LienzoDeEdicion : mousePressEvent()
+LienzoDeEdicion -> LienzoDeEdicion : pintar_casilla_en_posicion()
+LienzoDeEdicion -> VentanaPrincipalEditor : mapa_modificado()
+VentanaPrincipalEditor -> VentanaPrincipalEditor : marcar_cambios_sin_guardar()
+opt no se esta pintando con el mouse
+  VentanaPrincipalEditor -> VentanaPrincipalEditor : registrar_estado_en_historial()
+end
+VentanaPrincipalEditor -> ValidadorDeMundo : validar(mundo_actual)
+ValidadorDeMundo --> VentanaPrincipalEditor : ResultadoValidacion
+VentanaPrincipalEditor -> PanelDeValidacion : actualizar_resultado(resultado)
+... al terminar el trazo ...
+LienzoDeEdicion -> VentanaPrincipalEditor : trazo_finalizado()
+VentanaPrincipalEditor -> VentanaPrincipalEditor : registrar_estado_en_historial()
+@enduml

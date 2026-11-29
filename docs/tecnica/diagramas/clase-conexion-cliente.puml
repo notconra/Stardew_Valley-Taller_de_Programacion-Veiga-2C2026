@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+
+class ConexionConCliente {
+  cola_eventos : Queue<EventoServidor>
+  mutex_de_cierre : mutex
+  esta_viva()
+  cerrar()
+}
+
+class Socket {
+  sendall()
+  recvall()
+  shutdown()
+}
+
+class ProtocoloServidor {
+  recibir_comando()
+  enviar_evento()
+}
+
+class GestorDeComandos {
+  manejar_comando()
+  al_desconectar()
+}
+
+class ReceptorDeComandos {
+  run()
+}
+
+class EmisorDeEventos {
+  run()
+}
+
+ConexionConCliente *-- Socket
+ConexionConCliente *-- ProtocoloServidor
+ConexionConCliente *-- GestorDeComandos
+ConexionConCliente *-- ReceptorDeComandos
+ConexionConCliente *-- EmisorDeEventos
+ProtocoloServidor --> Socket
+ReceptorDeComandos --> ProtocoloServidor
+ReceptorDeComandos --> GestorDeComandos
+EmisorDeEventos --> ProtocoloServidor
+@enduml

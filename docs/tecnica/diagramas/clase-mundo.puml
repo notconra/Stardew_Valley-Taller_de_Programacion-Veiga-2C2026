@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+
+class Mundo {
+  atender()
+  actualizar()
+  conectar()
+  desconectar()
+}
+
+class RecursosDeJuego {
+  mapas : map
+  catalogo_de_items
+  catalogo_de_cultivos
+}
+
+interface Notificador {
+  a_jugador()
+  a_todos()
+}
+
+class Personaje {
+  id_jugador : uint32_t
+  mapa_actual : string
+  inventario : Inventario
+}
+
+class GestorDeSectores {
+  trasladar()
+  armar_instantanea()
+  difundir_jugadores()
+}
+
+class GestorDeNpcs {
+  actualizar()
+  dialogo()
+}
+
+Mundo --> RecursosDeJuego : const&
+Mundo --> Notificador : &
+Mundo *-- Personaje
+Mundo *-- GestorDeSectores
+Mundo *-- GestorDeNpcs
+@enduml

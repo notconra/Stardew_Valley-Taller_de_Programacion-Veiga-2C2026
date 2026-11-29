@@ -1,0 +1,8 @@
+@startuml
+[*] --> EstadoSinIdentificar : nueva ConexionConCliente
+EstadoSinIdentificar --> EstadoLobby : Identificarse (id > 0)
+EstadoLobby --> EstadoEnPartida : CrearPartida / UnirsePartida / RetomarPartida
+EstadoEnPartida --> EstadoLobby : SalirDePartida / ErrorDePartida
+EstadoLobby --> [*] : desconexion
+EstadoEnPartida --> [*] : al_desconectar() -> abandonar()
+@enduml

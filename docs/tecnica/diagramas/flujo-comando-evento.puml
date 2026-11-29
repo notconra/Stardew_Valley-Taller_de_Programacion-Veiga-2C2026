@@ -1,0 +1,23 @@
+@startuml
+participant "VistaPartida\n(hilo main)" as Cli
+participant "EmisorDeComandos" as EmiC
+participant "ReceptorDeComandos\n(hilo por cliente)" as RecS
+participant "SesionDePartida\n(hilo de sesión)" as Ses
+participant "Mundo" as Mun
+participant "Controlador" as Ctrl
+participant "EmisorDeEventos" as EmiS
+
+Cli -> EmiC : enviar_comando(Moverse)
+EmiC -> RecS : bytes TCP
+RecS -> Ses : recibir(id_jugador, comando)
+Ses -> Ses : comandos.push(...)
+note over Ses : espera al próximo tick
+Ses -> Mun : atender(id_jugador, comando)
+Mun -> Ctrl : atender(personaje, comando)
+Ctrl -> Ctrl : modifica Sector / Personaje
+Ctrl -> Ses : notificador.a_jugador(...)
+note over Ses : a_jugador hace try_push\nen la cola del cliente
+Ses -> EmiS : evento en cola_eventos
+EmiS -> Cli : bytes TCP
+Cli -> Cli : EstadoDeLaPartida::aplicar(evento)
+@enduml

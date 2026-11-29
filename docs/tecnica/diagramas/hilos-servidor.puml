@@ -1,0 +1,15 @@
+@startuml
+rectangle "Servidor (main)\nServidor::ejecutar()" as Main
+rectangle "Aceptador::run()\naccept()" as Acp
+rectangle "ReceptorDeComandos::run()\n(1 por cliente)" as Rec
+rectangle "EmisorDeEventos::run()\n(1 por cliente)" as Emi
+queue "cola_eventos\n(ConexionConCliente)" as QEv
+rectangle "SesionDePartida::run()\n(1 por partida)" as Ses
+
+Main -down-> Acp : crea / detiene
+Acp -down-> Rec : crea conexion
+Acp -down-> Emi : crea conexion
+Rec -right-> QEv : push (lobby)
+Ses -down-> QEv : try_push (juego)
+QEv -right-> Emi : pop()
+@enduml

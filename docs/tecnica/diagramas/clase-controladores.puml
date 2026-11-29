@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+
+class Mundo {
+  atender()
+  actualizar()
+}
+
+package "Controladores" {
+  class ControladorDeJugador
+  class ControladorDeAcciones
+  class ControladorDeDrops
+  class ControladorDeCofres
+}
+
+class GestorDeSectores
+class "Personajes" as Personajes
+interface Notificador
+class RecursosDeJuego
+
+Mundo *-- ControladorDeJugador
+Mundo *-- ControladorDeAcciones
+Mundo *-- ControladorDeDrops
+Mundo *-- ControladorDeCofres
+Mundo *-- GestorDeSectores
+Mundo *-- Personajes
+Mundo --> Notificador
+Mundo --> RecursosDeJuego
+ControladorDeJugador --> GestorDeSectores
+ControladorDeAcciones --> GestorDeSectores
+ControladorDeDrops --> GestorDeSectores
+ControladorDeCofres --> GestorDeSectores
+@enduml
