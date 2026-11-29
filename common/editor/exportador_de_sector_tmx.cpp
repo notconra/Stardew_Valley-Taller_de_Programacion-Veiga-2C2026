@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../llegadas.h"
@@ -22,11 +23,14 @@ struct DefinicionTransicionTMX {
     const char* llegada_propia;
 };
 
-static const std::map<TipoEntidad, const char*> PUESTOS_POR_TIPO = {
-    {TipoEntidad::PUESTO_MARNIE, "marnie"},
-    {TipoEntidad::PUESTO_CLINT, "clint"},
-    {TipoEntidad::PUESTO_PIERRE, "pierre"},
-    {TipoEntidad::PUESTO_ROBIN, "robin"}};
+const std::map<TipoEntidad, const char*>& ExportadorDeSectorTMX::obtener_puestos_por_tipo() {
+    static const std::map<TipoEntidad, const char*> PUESTOS_POR_TIPO = {
+        {TipoEntidad::PUESTO_MARNIE, "marnie"},
+        {TipoEntidad::PUESTO_CLINT, "clint"},
+        {TipoEntidad::PUESTO_PIERRE, "pierre"},
+        {TipoEntidad::PUESTO_ROBIN, "robin"}};
+    return PUESTOS_POR_TIPO;
+}
 
 uint32_t ExportadorDeSectorTMX::traducir_tile_pueblo_para_exportar(uint32_t valor_crudo) {
     if (valor_crudo == 0) {
@@ -47,11 +51,10 @@ ExportadorDeSectorTMX::ExportadorDeSectorTMX(
           mapa_sector.obtener_cantidad_de_columnas(), mapa_sector.obtener_cantidad_de_filas(),
           ANCHO_TILE_PIXELES, ALTO_TILE_PIXELES),
       sector(sector_actual),
-      mapa(mapa_sector),
       destinos(destinos_transicion) {
     configurar_tileset();
-    exportar_capas_de_tiles();
-    exportar_entidades();
+    exportar_capas_de_tiles(mapa_sector);
+    exportar_entidades(mapa_sector);
 }
 
 void ExportadorDeSectorTMX::configurar_tileset() {
@@ -156,122 +159,15 @@ void ExportadorDeSectorTMX::configurar_tileset() {
     }
 }
 
-void ExportadorDeSectorTMX::exportar_capas_de_tiles() {
+void ExportadorDeSectorTMX::exportar_capas_de_tiles(const MapaEditable& mapa) {
     std::vector<uint32_t> tiles_suelo = mapa.exportar_tiles_de_capa(TipoCapa::SUELO);
     std::vector<uint32_t> tiles_estructuras = mapa.exportar_tiles_de_capa(TipoCapa::ESTRUCTURAS);
     std::vector<uint32_t> tiles_frente = mapa.exportar_tiles_de_capa(TipoCapa::FRENTE);
-
     int total_columnas = mapa.obtener_cantidad_de_columnas();
     int total_filas = mapa.obtener_cantidad_de_filas();
-    size_t total_casillas = static_cast<size_t>(total_columnas * total_filas);
-
-    if (sector == SectorActual::PUEBLO) {
-        size_t indice_pueblo = 0;
-        while (indice_pueblo < total_casillas) {
-            tiles_suelo[indice_pueblo] =
-                traducir_tile_pueblo_para_exportar(tiles_suelo[indice_pueblo]);
-            tiles_estructuras[indice_pueblo] =
-                traducir_tile_pueblo_para_exportar(tiles_estructuras[indice_pueblo]);
-            tiles_frente[indice_pueblo] =
-                traducir_tile_pueblo_para_exportar(tiles_frente[indice_pueblo]);
-            indice_pueblo++;
-        }
-    }
-    std::vector<uint32_t> tiles_colisiones(total_casillas, 0);
-
-    size_t indice_casilla = 0;
-    while (indice_casilla < total_casillas) {
-        int fila = static_cast<int>(indice_casilla / static_cast<size_t>(total_columnas));
-        int columna = static_cast<int>(indice_casilla % static_cast<size_t>(total_columnas));
-
-        CasillaDelMapa casilla_suelo = mapa.obtener_casilla_en_capa(TipoCapa::SUELO, columna, fila);
-        CasillaDelMapa casilla_estructuras =
-            mapa.obtener_casilla_en_capa(TipoCapa::ESTRUCTURAS, columna, fila);
-        CasillaDelMapa casilla_frente =
-            mapa.obtener_casilla_en_capa(TipoCapa::FRENTE, columna, fila);
-
-        if (casilla_suelo.tiene_propiedad(PropiedadDeCasilla::BLOQUEA)) {
-            tiles_colisiones[indice_casilla] = 1;
-        } else if (casilla_estructuras.tiene_propiedad(PropiedadDeCasilla::BLOQUEA)) {
-            tiles_colisiones[indice_casilla] = 1;
-        } else if (casilla_frente.tiene_propiedad(PropiedadDeCasilla::BLOQUEA)) {
-            tiles_colisiones[indice_casilla] = 1;
-        } else if (tiles_estructuras[indice_casilla] != 0) {
-            tiles_colisiones[indice_casilla] = 1;
-        }
-        indice_casilla++;
-    }
-
-    std::vector<EntidadDelMapa> entidades = mapa.listar_todas_las_entidades();
-    size_t indice_entidad = 0;
-    while (indice_entidad < entidades.size()) {
-        TipoEntidad tipo = entidades[indice_entidad].obtener_tipo();
-        int origen_columna = 0;
-        int origen_fila = 0;
-        entidades[indice_entidad].consultar_origen(origen_columna, origen_fila);
-
-        if (tipo == TipoEntidad::CABANIA && sector == SectorActual::GRANJA) {
-            inyectar_tiles_de_cabania(
-                origen_columna,
-                origen_fila,
-                total_columnas,
-                total_filas,
-                tiles_suelo,
-                tiles_estructuras,
-                tiles_frente,
-                tiles_colisiones);
-        } else if (tipo == TipoEntidad::ENTRADA_CAVERNA && sector == SectorActual::GRANJA) {
-            inyectar_tiles_de_entrada_caverna(
-                origen_columna,
-                origen_fila,
-                total_columnas,
-                total_filas,
-                tiles_suelo,
-                tiles_estructuras,
-                tiles_frente,
-                tiles_colisiones);
-        } else if (tipo == TipoEntidad::CENTRO_COMUNITARIO && sector == SectorActual::PUEBLO) {
-            inyectar_tiles_de_centro_comunitario(
-                origen_columna,
-                origen_fila,
-                total_columnas,
-                total_filas,
-                tiles_suelo,
-                tiles_estructuras,
-                tiles_frente,
-                tiles_colisiones);
-        } else if (tipo == TipoEntidad::MERCADO && sector == SectorActual::PUEBLO) {
-            inyectar_tiles_de_mercado(
-                origen_columna,
-                origen_fila,
-                total_columnas,
-                total_filas,
-                tiles_suelo,
-                tiles_estructuras,
-                tiles_frente,
-                tiles_colisiones);
-        } else if (tipo == TipoEntidad::ESCALERA_NIVEL && sector == SectorActual::CAVERNA) {
-            inyectar_tiles_de_escalera_caverna(
-                origen_columna,
-                origen_fila,
-                total_columnas,
-                total_filas,
-                tiles_estructuras,
-                tiles_colisiones);
-        } else if (tipo == TipoEntidad::SALIDA_CAVERNA && sector == SectorActual::CAVERNA) {
-            inyectar_tiles_de_salida_caverna(
-                origen_columna,
-                origen_fila,
-                total_columnas,
-                total_filas,
-                tiles_estructuras,
-                tiles_colisiones);
-        }
-        indice_entidad++;
-    }
+    size_t total_casillas = static_cast<size_t>(total_columnas) * static_cast<size_t>(total_filas);
 
     if (sector == SectorActual::MERCADO) {
-        size_t total_casillas = static_cast<size_t>(total_columnas * total_filas);
         std::vector<uint32_t> capa_back(total_casillas, 0);
         std::vector<uint32_t> capa_buildings(total_casillas, 0);
         std::vector<uint32_t> capa_paredes(total_casillas, 0);
@@ -401,35 +297,39 @@ void ExportadorDeSectorTMX::exportar_capas_de_tiles() {
         }
 
         // Exportar Front
-        capa_frente = tiles_frente;
+        capa_frente = std::move(tiles_frente);
         int columna_puerta_frente = total_columnas / 2;
-        int fila_zocalo = total_filas - 2;
-        int columna_frente = 0;
-        while (columna_frente < total_columnas) {
-            size_t indice_zocalo =
-                static_cast<size_t>(fila_zocalo * total_columnas + columna_frente);
-            uint32_t tile_frente = 0;
-            if (columna_frente == 0 || columna_frente == total_columnas - 1 ||
-                columna_frente == columna_puerta_frente) {
-                tile_frente = 0;
-            } else if (columna_frente == 1) {
-                tile_frente = 162;
-            } else if (columna_frente == columna_puerta_frente - 1) {
-                tile_frente = 163;
-            } else if (columna_frente == columna_puerta_frente + 1) {
-                tile_frente = 164;
-            } else if (columna_frente == total_columnas - 2) {
-                tile_frente = 167;
-            } else {
-                tile_frente = 166;
+        if (total_filas >= 2) {
+            int fila_zocalo = total_filas - 2;
+            int columna_frente = 0;
+            while (columna_frente < total_columnas) {
+                size_t indice_zocalo =
+                    static_cast<size_t>(fila_zocalo) * static_cast<size_t>(total_columnas) +
+                    static_cast<size_t>(columna_frente);
+                uint32_t tile_frente = 0;
+                if (columna_frente == 0 || columna_frente == total_columnas - 1 ||
+                    columna_frente == columna_puerta_frente) {
+                    tile_frente = 0;
+                } else if (columna_frente == 1) {
+                    tile_frente = 162;
+                } else if (columna_frente == columna_puerta_frente - 1) {
+                    tile_frente = 163;
+                } else if (columna_frente == columna_puerta_frente + 1) {
+                    tile_frente = 164;
+                } else if (columna_frente == total_columnas - 2) {
+                    tile_frente = 167;
+                } else {
+                    tile_frente = 166;
+                }
+                if (tile_frente > 0) {
+                    capa_frente[indice_zocalo] = tile_frente;
+                }
+                columna_frente++;
             }
-            if (tile_frente > 0) {
-                capa_frente[indice_zocalo] = tile_frente;
-            }
-            columna_frente++;
+            capa_frente
+                [static_cast<size_t>(total_filas - 1) * static_cast<size_t>(total_columnas) +
+                 static_cast<size_t>(columna_puerta_frente)] = 166;
         }
-        capa_frente[static_cast<size_t>(
-            (total_filas - 1) * total_columnas + columna_puerta_frente)] = 166;
 
         // Exportar Colisiones
         size_t indice_colisiones = 0;
@@ -455,24 +355,119 @@ void ExportadorDeSectorTMX::exportar_capas_de_tiles() {
             indice_colisiones++;
         }
 
-        escritor.definir_capa_de_tiles(CAPA_SUELO_TMX, capa_back);
-        escritor.definir_capa_de_tiles(CAPA_ESTRUCTURAS_TMX, capa_buildings);
-        escritor.definir_capa_de_tiles("Paredes", capa_paredes);
-        escritor.definir_capa_de_tiles("Back2", capa_back2);
-        escritor.definir_capa_de_tiles("Back3", capa_back3);
-        escritor.definir_capa_de_tiles("Buildings2", capa_buildings2);
-        escritor.definir_capa_de_tiles("Buildings3", capa_buildings3);
-        escritor.definir_capa_de_tiles(CAPA_FRENTE_TMX, capa_frente);
-        escritor.definir_capa_de_tiles("Colisiones", tiles_colisiones);
+        escritor.definir_capa_de_tiles(CAPA_SUELO_TMX, std::move(capa_back));
+        escritor.definir_capa_de_tiles(CAPA_ESTRUCTURAS_TMX, std::move(capa_buildings));
+        escritor.definir_capa_de_tiles("Paredes", std::move(capa_paredes));
+        escritor.definir_capa_de_tiles("Back2", std::move(capa_back2));
+        escritor.definir_capa_de_tiles("Back3", std::move(capa_back3));
+        escritor.definir_capa_de_tiles("Buildings2", std::move(capa_buildings2));
+        escritor.definir_capa_de_tiles("Buildings3", std::move(capa_buildings3));
+        escritor.definir_capa_de_tiles(CAPA_FRENTE_TMX, std::move(capa_frente));
+        escritor.definir_capa_de_tiles("Colisiones", std::move(tiles_colisiones));
     } else {
-        escritor.definir_capa_de_tiles(CAPA_SUELO_TMX, tiles_suelo);
-        escritor.definir_capa_de_tiles(CAPA_ESTRUCTURAS_TMX, tiles_estructuras);
-        escritor.definir_capa_de_tiles(CAPA_FRENTE_TMX, tiles_frente);
-        size_t total_casillas = static_cast<size_t>(total_columnas * total_filas);
+        if (sector == SectorActual::PUEBLO) {
+            for (size_t indice_pueblo = 0; indice_pueblo < total_casillas; ++indice_pueblo) {
+                tiles_suelo[indice_pueblo] =
+                    traducir_tile_pueblo_para_exportar(tiles_suelo[indice_pueblo]);
+                tiles_estructuras[indice_pueblo] =
+                    traducir_tile_pueblo_para_exportar(tiles_estructuras[indice_pueblo]);
+                tiles_frente[indice_pueblo] =
+                    traducir_tile_pueblo_para_exportar(tiles_frente[indice_pueblo]);
+            }
+        }
+        std::vector<uint32_t> tiles_colisiones(total_casillas, 0);
+
+        for (size_t indice_casilla = 0; indice_casilla < total_casillas; ++indice_casilla) {
+            int fila = static_cast<int>(indice_casilla / static_cast<size_t>(total_columnas));
+            int columna = static_cast<int>(indice_casilla % static_cast<size_t>(total_columnas));
+
+            CasillaDelMapa casilla_suelo =
+                mapa.obtener_casilla_en_capa(TipoCapa::SUELO, columna, fila);
+            CasillaDelMapa casilla_estructuras =
+                mapa.obtener_casilla_en_capa(TipoCapa::ESTRUCTURAS, columna, fila);
+            CasillaDelMapa casilla_frente =
+                mapa.obtener_casilla_en_capa(TipoCapa::FRENTE, columna, fila);
+
+            if (casilla_suelo.tiene_propiedad(PropiedadDeCasilla::BLOQUEA) ||
+                casilla_estructuras.tiene_propiedad(PropiedadDeCasilla::BLOQUEA) ||
+                casilla_frente.tiene_propiedad(PropiedadDeCasilla::BLOQUEA) ||
+                tiles_estructuras[indice_casilla] != 0) {
+                tiles_colisiones[indice_casilla] = 1;
+            }
+        }
+
+        const std::vector<EntidadDelMapa>& entidades = mapa.listar_todas_las_entidades();
+        for (const EntidadDelMapa& entidad : entidades) {
+            TipoEntidad tipo = entidad.obtener_tipo();
+            int origen_columna = 0;
+            int origen_fila = 0;
+            entidad.consultar_origen(origen_columna, origen_fila);
+
+            if (tipo == TipoEntidad::CABANIA && sector == SectorActual::GRANJA) {
+                inyectar_tiles_de_cabania(
+                    origen_columna,
+                    origen_fila,
+                    total_columnas,
+                    total_filas,
+                    tiles_suelo,
+                    tiles_estructuras,
+                    tiles_frente,
+                    tiles_colisiones);
+            } else if (tipo == TipoEntidad::ENTRADA_CAVERNA && sector == SectorActual::GRANJA) {
+                inyectar_tiles_de_entrada_caverna(
+                    origen_columna,
+                    origen_fila,
+                    total_columnas,
+                    total_filas,
+                    tiles_suelo,
+                    tiles_estructuras,
+                    tiles_colisiones);
+            } else if (tipo == TipoEntidad::CENTRO_COMUNITARIO && sector == SectorActual::PUEBLO) {
+                inyectar_tiles_de_centro_comunitario(
+                    origen_columna,
+                    origen_fila,
+                    total_columnas,
+                    total_filas,
+                    tiles_suelo,
+                    tiles_estructuras,
+                    tiles_frente,
+                    tiles_colisiones);
+            } else if (tipo == TipoEntidad::MERCADO && sector == SectorActual::PUEBLO) {
+                inyectar_tiles_de_mercado(
+                    origen_columna,
+                    origen_fila,
+                    total_columnas,
+                    total_filas,
+                    tiles_suelo,
+                    tiles_estructuras,
+                    tiles_frente,
+                    tiles_colisiones);
+            } else if (tipo == TipoEntidad::ESCALERA_NIVEL && sector == SectorActual::CAVERNA) {
+                inyectar_tiles_de_escalera_caverna(
+                    origen_columna,
+                    origen_fila,
+                    total_columnas,
+                    total_filas,
+                    tiles_estructuras,
+                    tiles_colisiones);
+            } else if (tipo == TipoEntidad::SALIDA_CAVERNA && sector == SectorActual::CAVERNA) {
+                inyectar_tiles_de_salida_caverna(
+                    origen_columna,
+                    origen_fila,
+                    total_columnas,
+                    total_filas,
+                    tiles_estructuras,
+                    tiles_colisiones);
+            }
+        }
+
+        escritor.definir_capa_de_tiles(CAPA_SUELO_TMX, std::move(tiles_suelo));
+        escritor.definir_capa_de_tiles(CAPA_ESTRUCTURAS_TMX, std::move(tiles_estructuras));
+        escritor.definir_capa_de_tiles(CAPA_FRENTE_TMX, std::move(tiles_frente));
         std::vector<uint32_t> capa_vacia(total_casillas, 0);
         escritor.definir_capa_de_tiles("AlwaysFront", capa_vacia);
-        escritor.definir_capa_de_tiles("AlwaysFront2", capa_vacia);
-        escritor.definir_capa_de_tiles("Colisiones", tiles_colisiones);
+        escritor.definir_capa_de_tiles("AlwaysFront2", std::move(capa_vacia));
+        escritor.definir_capa_de_tiles("Colisiones", std::move(tiles_colisiones));
     }
 }
 
@@ -621,8 +616,7 @@ void ExportadorDeSectorTMX::inyectar_tiles_de_mercado(
 void ExportadorDeSectorTMX::inyectar_tiles_de_entrada_caverna(
     int origen_columna, int origen_fila, int total_columnas, int total_filas,
     std::vector<uint32_t>& tiles_suelo, std::vector<uint32_t>& tiles_estructuras,
-    std::vector<uint32_t>& tiles_frente, std::vector<uint32_t>& tiles_colisiones) {
-    (void)tiles_frente;
+    std::vector<uint32_t>& tiles_colisiones) {
     static constexpr int ANCHO_CUEVA = 3;
     static constexpr int ALTO_CUEVA = 4;
 
@@ -706,7 +700,8 @@ void ExportadorDeSectorTMX::inyectar_tiles_de_salida_caverna(
 }
 
 void ExportadorDeSectorTMX::casilla_delante_de_la_puerta(
-    int posicion_x, int posicion_y, int ancho, int alto, int& columna, int& fila) const {
+    const MapaEditable& mapa, int posicion_x, int posicion_y, int ancho, int alto, int& columna,
+    int& fila) const {
     const int primera_columna = posicion_x / ANCHO_TILE_PIXELES;
     const int primera_fila = posicion_y / ALTO_TILE_PIXELES;
     const int columnas = ancho / ANCHO_TILE_PIXELES;
@@ -726,7 +721,8 @@ void ExportadorDeSectorTMX::casilla_delante_de_la_puerta(
     }
 }
 
-void ExportadorDeSectorTMX::exportar_entidades() {
+void ExportadorDeSectorTMX::exportar_entidades(const MapaEditable& mapa) {
+    const auto& puestos_por_tipo = obtener_puestos_por_tipo();
     std::map<TipoEntidad, DefinicionTransicionTMX> transiciones_por_tipo = {
         {TipoEntidad::CABANIA,
          {DESTINO_CABANIA,
@@ -768,7 +764,7 @@ void ExportadorDeSectorTMX::exportar_entidades() {
           ""}},
         {TipoEntidad::ESCALERA_NIVEL, {DESTINO_SIGUIENTE_NIVEL, 0, 0, "", ""}}};
 
-    std::vector<EntidadDelMapa> entidades = mapa.listar_todas_las_entidades();
+    const std::vector<EntidadDelMapa>& entidades = mapa.listar_todas_las_entidades();
     size_t indice = 0;
     while (indice < entidades.size()) {
         TipoEntidad tipo = entidades[indice].obtener_tipo();
@@ -865,6 +861,7 @@ void ExportadorDeSectorTMX::exportar_entidades() {
                 int columna_llegada = 0;
                 int fila_llegada = 0;
                 casilla_delante_de_la_puerta(
+                    mapa,
                     posicion_x_pixeles,
                     posicion_y_pixeles,
                     ancho_pixeles,
@@ -878,8 +875,8 @@ void ExportadorDeSectorTMX::exportar_entidades() {
                     fila_llegada);
             }
         } else {
-            auto iterador_puesto = PUESTOS_POR_TIPO.find(tipo);
-            if (iterador_puesto != PUESTOS_POR_TIPO.end()) {
+            auto iterador_puesto = puestos_por_tipo.find(tipo);
+            if (iterador_puesto != puestos_por_tipo.end()) {
                 escritor.agregar_puesto(
                     CAPA_INTERACCIONES_TMX,
                     posicion_x_pixeles,

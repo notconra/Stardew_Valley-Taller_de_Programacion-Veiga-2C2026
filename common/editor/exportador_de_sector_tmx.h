@@ -1,6 +1,8 @@
 #ifndef EXPORTADOR_DE_SECTOR_TMX_H
 #define EXPORTADOR_DE_SECTOR_TMX_H
 
+#include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -44,14 +46,6 @@ private:
     static constexpr int COLUMNA_SPAWN_CASA = 27;
     static constexpr int FILA_SPAWN_CASA = 28;
     static constexpr uint32_t GID_PASTO_LANDSCAPE_PUEBLO = 176;
-
-    static constexpr int COLUMNA_ENTRADA_MERCADO = 9;
-    static constexpr int FILA_ENTRADA_MERCADO = 14;
-
-    static constexpr const char* ID_PUESTO_MARNIE = "0";
-    static constexpr const char* ID_PUESTO_CLINT = "1";
-    static constexpr const char* ID_PUESTO_PIERRE = "2";
-    static constexpr const char* ID_PUESTO_ROBIN = "3";
 
     // Tileset Casas (houses.png)
     static constexpr uint32_t FIRST_GID_HOUSES = 3224;
@@ -102,17 +96,6 @@ private:
     static constexpr const char* RUTA_TILESET_CASETA_MINA = "Assets/Buildings/Stone Cabin.png";
     static constexpr const char* NOMBRE_TILESET_CASETA_MINA = "Stone Cabin";
 
-    // Dimensiones y capas de la Caseta de Mina (5x7)
-    static constexpr int ANCHO_CASETA_MINA_CASILLAS = 5;
-    static constexpr int ALTO_CASETA_MINA_CASILLAS = 7;
-    static constexpr int COLUMNA_DESPLAZAMIENTO_SPRITE_CASETA_MINA =
-        5;  // Etapa 2 (columna 5 = 80px)
-    static constexpr int FILA_LIMITE_TECHO_CASETA_MINA = 3;
-    static constexpr int FILA_PORCHE_CASETA_MINA = 6;
-    static constexpr int COLUMNA_BUZON_CASETA_MINA = 4;
-    static constexpr int COLUMNA_PUERTA_CASETA_MINA = 2;
-    static constexpr int FILA_PUERTA_CASETA_MINA = 6;
-
     // Tiles de entidades en Caverna (mine.png)
     static constexpr uint32_t TILE_ESCALERA_CAVERNA = 174;
     static constexpr uint32_t TILE_SALIDA_CAVERNA_BASE = 116;
@@ -123,18 +106,18 @@ private:
 
     EscritorTMX escritor;
     SectorActual sector;
-    const MapaEditable& mapa;
     DestinosDeTransicion destinos;
 
     void configurar_tileset();
-    void exportar_capas_de_tiles();
-    void exportar_entidades();
+    void exportar_capas_de_tiles(const MapaEditable& mapa);
+    void exportar_entidades(const MapaEditable& mapa);
 
     // La casilla donde aparece el que sale por esa puerta (en píxeles del mapa). Por defecto es la
     // de abajo de la zona. Si la puerta está en un borde del mapa (el camino entre la granja y el
     // pueblo), es la de al lado del lado de adentro, para no aparecer encima de la puerta.
     void casilla_delante_de_la_puerta(
-        int posicion_x, int posicion_y, int ancho, int alto, int& columna, int& fila) const;
+        const MapaEditable& mapa, int posicion_x, int posicion_y, int ancho, int alto, int& columna,
+        int& fila) const;
     void inyectar_tiles_de_cabania(
         int origen_columna, int origen_fila, int total_columnas, int total_filas,
         std::vector<uint32_t>& tiles_suelo, std::vector<uint32_t>& tiles_estructuras,
@@ -150,7 +133,7 @@ private:
     void inyectar_tiles_de_entrada_caverna(
         int origen_columna, int origen_fila, int total_columnas, int total_filas,
         std::vector<uint32_t>& tiles_suelo, std::vector<uint32_t>& tiles_estructuras,
-        std::vector<uint32_t>& tiles_frente, std::vector<uint32_t>& tiles_colisiones);
+        std::vector<uint32_t>& tiles_colisiones);
     void inyectar_tiles_de_escalera_caverna(
         int origen_columna, int origen_fila, int total_columnas, int total_filas,
         std::vector<uint32_t>& tiles_estructuras, std::vector<uint32_t>& tiles_colisiones);
@@ -158,6 +141,7 @@ private:
         int origen_columna, int origen_fila, int total_columnas, int total_filas,
         std::vector<uint32_t>& tiles_estructuras, std::vector<uint32_t>& tiles_colisiones);
     static uint32_t traducir_tile_pueblo_para_exportar(uint32_t valor_crudo);
+    static const std::map<TipoEntidad, const char*>& obtener_puestos_por_tipo();
 
 public:
     ExportadorDeSectorTMX(
