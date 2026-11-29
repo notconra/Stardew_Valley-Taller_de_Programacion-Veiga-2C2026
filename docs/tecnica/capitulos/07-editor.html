@@ -1,0 +1,77 @@
+<!-- cap: Editor de mapas | icono: granja.png -->
+<section class="page" id="edit-proposito"><h2>Qué es el editor</h2>
+<p>El editor es el tercer ejecutable del proyecto: una aplicación <b>Qt6 independiente</b> con la que se arman los mundos que después elige el servidor al crear una partida. Según el código revisado, no usa red ni hilos propios: todo ocurre en el ciclo de eventos de Qt.</p>
+<p><code class="ruta">editor/main.cpp</code> → <code>main()</code> crea la <code>QApplication</code>, aplica la hoja de estilos <code>estilos_editor.qss</code> (la busca en <code>editor/ui/</code> y, si no está, en <code>../editor/ui/</code>) y abre <code>VentanaPrincipalEditor</code>. Primero la muestra y a los 50 ms la maximiza con <code>QTimer::singleShot</code>.</p>
+<p>El resultado de una sesión es una <b>carpeta dentro de <code>mundos/</code></b> con los mapas TMX del mundo. El servidor la lista con <code>CatalogoDeMundos</code> y el cliente la lee desde su propia carpeta <code>mundos/</code> (capítulos 3 y 4).</p>
+</section>
+
+<section class="page" id="edit-piezas"><h2>Piezas principales</h2>
+<table>
+<tr><th>Clase</th><th>Rol</th></tr>
+<tr><td><code>VentanaPrincipalEditor</code></td><td>Dueña del mundo y del historial. Arma menús y barras y conecta a las demás piezas.</td></tr>
+<tr><td><code>LienzoDeEdicion</code></td><td>Dibuja el sector activo y atiende el mouse según el modo.</td></tr>
+<tr><td><code>PaletaDeHerramientas</code></td><td>Panel con los modos, las superficies y las estampas del sector.</td></tr>
+<tr><td><code>PanelDeValidacion</code></td><td>Panel con las entidades del sector, el botón de eliminar y el resultado de la validación.</td></tr>
+<tr><td><code>ConfiguracionEntidadesEditor</code></td><td>Nombre y tamaño por defecto de cada <code>TipoEntidad</code>.</td></tr>
+</table>
+<p>Los tres widgets no se conocen entre sí: solo emiten señales de Qt, y la ventana las conecta.</p>
+</section>
+
+<section class="page fotos" id="edit-diag-clase"><h2>Clase: VentanaPrincipalEditor</h2>
+<figure class="shot" data-puml="clase-editor"><figcaption>La ventana y las piezas que coordina</figcaption></figure>
+<p>La ventana es el centro: posee el modelo (<code>DefinicionDeMundo</code>), conecta lienzo, paleta y panel, y es la única que usa al validador. El lienzo trabaja directamente sobre un sector del modelo.</p>
+</section>
+
+<section class="page" id="edit-coordinador"><h2>La ventana como coordinador</h2>
+<p><code class="ruta">editor/ui/ventana_principal_editor.cpp</code> → <code>VentanaPrincipalEditor::conectar_senales()</code> es el único lugar donde se conectan las piezas. El flujo es siempre widget, señal, ventana y otro widget:</p>
+<ul>
+<li><b>Paleta hacia lienzo:</b> <code>modo_cambiado</code> cambia el modo del lienzo y desmarca las entidades del panel. <code>tile_seleccionado</code> y <code>estampa_seleccionada</code> van directo al lienzo.</li>
+<li><b>Panel hacia lienzo:</b> <code>entidad_cambiada</code> fija la entidad a colocar, pasa al modo <code>COLOCAR_ENTIDAD</code> y desmarca la paleta. <code>eliminar_solicitado</code> borra la entidad seleccionada.</li>
+<li><b>Lienzo hacia ventana:</b> <code>mapa_modificado</code>, <code>trazo_finalizado</code>, <code>casilla_apuntada</code> (coordenadas en la barra de estado), <code>mapa_expandido</code> (la ventana corrige el desplazamiento) y <code>entidad_seleccionada_cambio</code> (habilita el botón de eliminar).</li>
+</ul>
+<p>La tecla <kbd>R</kbd> es un atajo de la ventana que rota el elemento actual; el lienzo avisa con <code>estampa_rotada</code> o <code>tile_rotado</code> para que la paleta lo refleje.</p>
+</section>
+
+<section class="page" id="edit-sectores"><h2>Sectores y modelo</h2>
+<p>El modelo es <code>DefinicionDeMundo mundo_actual</code>, propiedad de la ventana. Tiene tres sectores fijos (granja, pueblo y mercado) y una lista de niveles de mazmorra. Cada uno es un <code>MapaEditable</code>.</p>
+<p>El combo <code>combo_sectores</code> elige qué mapa se edita: el índice 0 es la granja, el 1 el pueblo, el 2 el mercado y del 3 en adelante los niveles de la mazmorra (índice menos 3). <code>actualizar_sector_en_pantalla()</code> entrega al lienzo un <b>puntero</b> al mapa elegido, así que el lienzo edita el modelo en el lugar, sin copias, y le pide a la paleta y al panel que recarguen sus botones con <code>actualizar_sector()</code>.</p>
+<div class="nota"><b>Perímetro:</b> el slot <code>generar_muro_perimetral_granja()</code>, a pesar del nombre, sirve para todos los sectores: según el índice genera muros de troncos en la granja, vallas en el pueblo, reconstruye el perímetro del mercado o levanta los muros de la mina.</div>
+</section>
+
+<section class="page" id="edit-modos"><h2>Modos y entidades</h2>
+<p>El lienzo tiene cinco modos (<code>ModoEditor</code>):</p>
+<ul>
+<li><b>TERRENO:</b> pinta casillas con la superficie elegida.</li>
+<li><b>ESTAMPAR:</b> coloca un bloque prefabricado (caminos, mostradores, estanterías, vías de caverna).</li>
+<li><b>COLOCAR_ENTIDAD:</b> ubica la entidad elegida en el panel.</li>
+<li><b>SELECCIONAR_MOVER:</b> selecciona una entidad y la arrastra.</li>
+<li><b>BORRAR:</b> vacía una casilla.</li>
+</ul>
+<p>Entidades por sector, con su tamaño por defecto en casillas:</p>
+<ul>
+<li><b>Granja:</b> cabaña (9 x 9), entrada de la mina (3 x 4), salida al pueblo (1 x 2).</li>
+<li><b>Pueblo:</b> centro comunitario (12 x 10), mercado (10 x 10), salida a la granja (1 x 2).</li>
+<li><b>Mercado:</b> puestos de Marnie, Clint, Pierre y Robin (1 x 1 cada uno).</li>
+<li><b>Caverna:</b> escalera de la mazmorra y salida (1 x 1 cada una).</li>
+</ul>
+</section>
+
+<section class="page fotos" id="edit-diag-secuencia"><h2>Secuencia: editar y validar</h2>
+<figure class="shot" data-puml="secuencia-edicion-validacion"><figcaption>Qué ocurre desde que se pinta una casilla hasta que se muestra el resultado</figcaption></figure>
+<p>El lienzo nunca valida ni guarda historial: solo avisa que el mapa cambió. La ventana decide si apila un estado y siempre revalida, y el panel solo muestra el resultado.</p>
+</section>
+
+<section class="page" id="edit-historial"><h2>Historial y validación</h2>
+<p><b>Deshacer y rehacer</b> guardan copias completas del <code>DefinicionDeMundo</code> (<code>historial_deshacer</code> e <code>historial_rehacer</code>), con un tope de 20 estados. Es simple de razonar y el tope acota la memoria. <code>registrar_estado_en_historial()</code> apila el estado anterior al cambio y vacía el rehacer. Mientras se arrastra el mouse no registra casilla por casilla: lo hace una sola vez en <code>trazo_finalizado</code>, así un trazo completo se deshace de una vez.</p>
+<p><b>La validación</b> corre en <code>ejecutar_validacion()</code>: llama a <code>ValidadorDeMundo::validar(mundo_actual)</code> y manda el <code>ResultadoValidacion</code> (un booleano y una lista de errores con mensaje y sector) a <code>PanelDeValidacion::actualizar_resultado()</code>. Se ejecuta al arrancar, tras cada modificación y al deshacer, rehacer, abrir o crear un mundo.</p>
+<p>Hacer doble clic en un error del panel emite <code>sector_solicitado</code> y la ventana cambia el combo al sector con el problema.</p>
+</section>
+
+<section class="page" id="edit-guardar"><h2>Guardar y abrir mundos</h2>
+<ul>
+<li><b>Guardar:</b> <code>guardar_mundo()</code> primero llama a <code>validar_antes_de_guardar()</code>. Si el mundo es inválido, muestra los errores y no escribe nada. Si todavía no hay ruta, <code>guardar_mundo_como()</code> pide un nombre y usa <code>mundos/&lt;nombre&gt;</code>. Luego llama a <code>ExportadorDeMundoTMX::exportar_mundo_completo()</code>.</li>
+<li><b>Abrir:</b> <code>abrir_mundo()</code> deja elegir una carpeta (por defecto dentro de <code>mundos/</code>) y <code>CargadorDeMundoTMX::cargar_mundo()</code> reconstruye el <code>DefinicionDeMundo</code>. Después limpia el historial, vuelve al sector 0 y valida.</li>
+<li><b>Errores:</b> ambas operaciones lanzan <code>std::runtime_error</code>, que la ventana muestra en un cuadro de error.</li>
+<li><b>Cambios sin guardar:</b> <code>nuevo_mundo()</code>, <code>abrir_mundo()</code> y <code>closeEvent()</code> preguntan antes de descartar.</li>
+</ul>
+</section>
