@@ -1,6 +1,7 @@
 #include "identidad_cliente.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <random>
@@ -21,14 +22,20 @@ uint32_t IdentidadCliente::obtener_o_crear() {
 }
 
 uint32_t IdentidadCliente::leer_id() {
-    std::ifstream archivo(RUTA_ARCHIVO, std::ios::binary);
-    if (!archivo.is_open()) {
+    if (!std::filesystem::exists(RUTA_ARCHIVO)) {
         return 0;
     }
 
+    std::ifstream archivo(RUTA_ARCHIVO, std::ios::binary);
+    if (!archivo.is_open()) {
+        throw std::runtime_error(
+            "No se pudo abrir el archivo de identidad para lectura: " + std::string(RUTA_ARCHIVO));
+    }
+
     uint32_t id = 0;
-    if (!archivo.read(reinterpret_cast<char*>(&id), sizeof(id))) {
-        return 0;
+    if (!archivo.read(reinterpret_cast<char*>(&id), sizeof(id)) || id == 0) {
+        throw std::runtime_error(
+            "El archivo de identidad está corrupto o es inválido: " + std::string(RUTA_ARCHIVO));
     }
 
     return id;
