@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cstddef>
+#include <stdexcept>
 #include <string>
 
 #include "../mundo.h"
@@ -35,7 +36,7 @@ bool ComandoEnergia::parsear_cantidad_no_negativa(const std::string& texto, int&
         }
         resultado = static_cast<int>(valor);
         return true;
-    } catch (...) {
+    } catch (const std::logic_error&) {
         return false;
     }
 }

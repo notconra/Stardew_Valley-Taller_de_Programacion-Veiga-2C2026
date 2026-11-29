@@ -1,6 +1,7 @@
 #include "comando_avanzar_dia.h"
 
 #include <cmath>
+#include <stdexcept>
 #include <string>
 
 #include "../mundo.h"
@@ -22,6 +23,7 @@ void ComandoAvanzarDia::ejecutar(const ContextoDeComandoDeChat& contexto) {
         return;
     }
 
+    uint32_t minutos = 0;
     try {
         size_t posicion = 0;
         double horas = std::stod(contexto.argumentos[0], &posicion);
@@ -31,20 +33,21 @@ void ComandoAvanzarDia::ejecutar(const ContextoDeComandoDeChat& contexto) {
                 "Uso: /avanzar_dia [horas (ej: 1, 1.5)]");
             return;
         }
-        uint32_t minutos = static_cast<uint32_t>(std::round(horas * MINUTOS_POR_HORA));
-        if (minutos == 0) {
-            contexto.respuestas.responder_a_jugador(
-                contexto.id_jugador,
-                "Uso: /avanzar_dia [horas (ej: 1, 1.5)]");
-            return;
-        }
-        mundo.avanzar_minutos(minutos);
-    } catch (...) {
+        minutos = static_cast<uint32_t>(std::round(horas * MINUTOS_POR_HORA));
+    } catch (const std::logic_error&) {
         contexto.respuestas.responder_a_jugador(
             contexto.id_jugador,
             "Uso: /avanzar_dia [horas (ej: 1, 1.5)]");
         return;
     }
+
+    if (minutos == 0) {
+        contexto.respuestas.responder_a_jugador(
+            contexto.id_jugador,
+            "Uso: /avanzar_dia [horas (ej: 1, 1.5)]");
+        return;
+    }
+    mundo.avanzar_minutos(minutos);
 
     HoraDelJuego hora = mundo.hora_actual();
     std::string hora_texto = (hora.hora < 10 ? "0" : "") + std::to_string(hora.hora);

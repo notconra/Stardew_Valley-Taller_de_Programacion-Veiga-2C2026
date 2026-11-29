@@ -1,7 +1,5 @@
 #include "accion_atacar.h"
 
-#include <algorithm>
-
 #include "../../../common/calidad.h"
 #include "../../../common/tipo_item.h"
 #include "../azar.h"
