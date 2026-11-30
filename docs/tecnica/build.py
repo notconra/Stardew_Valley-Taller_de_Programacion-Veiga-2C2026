@@ -1,4 +1,4 @@
-import re, html, glob, os, math, subprocess
+import re, html, glob, os, math, subprocess, base64
 from urllib.parse import quote
 R = os.path.dirname(os.path.abspath(__file__))
 cfg = {"titulo": "Documentación técnica", "subtitulo": "Taller de Programación",
@@ -16,6 +16,21 @@ if pendientes:
     os.makedirs(img_dir, exist_ok=True)
     subprocess.run(['plantuml', '-tsvg', '-o', img_dir, *pendientes], check=True)
     print('PlantUML SVG generados:', len(pendientes))
+
+fuente = os.path.join(R, 'assets', 'ui', 'fuente-sv.ttf')
+if os.path.exists(fuente):
+    with open(fuente, 'rb') as archivo_fuente:
+        fuente_b64 = base64.b64encode(archivo_fuente.read()).decode('ascii')
+    estilo_fuente = (
+        '<style>@font-face{font-family:\'SV\';src:url(data:font/ttf;base64,%s)}'
+        'text{font-family:\'SV\',monospace!important}</style>' % fuente_b64)
+    for svg in glob.glob(os.path.join(img_dir, '*.svg')):
+        with open(svg, encoding='utf8') as archivo_svg:
+            contenido = archivo_svg.read()
+        if 'font-family:\'SV\'' in contenido:
+            continue
+        with open(svg, 'w', encoding='utf8') as archivo_svg:
+            archivo_svg.write(contenido.replace('</svg>', estilo_fuente + '</svg>', 1))
 
 caps = []
 for f in sorted(glob.glob(os.path.join(R, 'capitulos', '*.html'))):

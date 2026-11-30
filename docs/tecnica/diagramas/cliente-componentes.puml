@@ -1,0 +1,64 @@
+@startuml
+package "Hilo principal" {
+  class Cliente {
+    -conexion : ConexionConServidor
+    -vista_sdl : VistaPartida
+    +ejecutar()
+    -ejecutar_lobby() : EstadoDelJuego
+    -ejecutar_partida() : EstadoDelJuego
+  }
+  class PantallaPrincipal {
+    -conexion : ConexionConServidor&
+    +mundo_seleccionado() : string
+  }
+  class VistaPartida {
+    -estado_recibido : EstadoDeLaPartida
+    +ejecutar(partida) : bool
+  }
+}
+
+package "Partida (SDL)" {
+  class EstadoDeLaPartida {
+    +mundo : EstadoJuego
+    +inventario : InventarioJugador
+    +reemplazar_mundo()
+    +actualizar_jugadores()
+  }
+  class EntradaDelUsuario {
+    +leer(escribiendo)
+    +intencion() : Moverse
+  }
+  class EscenaDelMundo {
+    +dibujar(renderer, camara, datos)
+  }
+  class HudDeLaPartida {
+    +dibujar(renderer, datos)
+  }
+  class VistaChat
+  class EfectosDeSonido
+}
+
+package "Red" {
+  class ConexionConServidor {
+    -cola_comandos : Queue
+    -cola_eventos : Queue
+    +enviar_comando()
+    +intentar_evento() : bool
+    +esperar_evento() : EventoServidor
+  }
+  class ReceptorDeEventos
+  class EmisorDeComandos
+}
+
+Cliente *-- ConexionConServidor
+Cliente *-- VistaPartida
+Cliente ..> PantallaPrincipal : crea y ejecuta
+VistaPartida *-- EstadoDeLaPartida
+VistaPartida *-- EntradaDelUsuario
+VistaPartida *-- EscenaDelMundo
+VistaPartida *-- HudDeLaPartida
+VistaPartida *-- EfectosDeSonido
+HudDeLaPartida o-- VistaChat
+ConexionConServidor *-- ReceptorDeEventos
+ConexionConServidor *-- EmisorDeComandos
+@enduml

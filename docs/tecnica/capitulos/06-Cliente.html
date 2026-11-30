@@ -1,5 +1,139 @@
-<section class="page" id="cliente">
-<h2>6. Cliente</h2>
-<h3>6.1 Subtítulo</h3>
-<p>Contenido pendiente.</p>
+<section class="page" id="cliente-panorama"><h2>El cliente en una vista</h2>
+<p>El cliente es la mitad visible del sistema. Vive en <code class="ruta">client/</code>, se conecta al servidor, muestra el lobby y después dibuja la partida. No decide reglas: <b>manda intenciones y pinta lo que el servidor confirma</b>.</p>
+<p>El front tiene dos tecnologías porque resuelven dos problemas distintos:</p>
+<ul>
+<li><b>Lobby en Qt 6:</b> ventanas, formularios, tarjetas de partidas y el compositor de personaje. Es la parte de menús.</li>
+<li><b>Partida en SDL2:</b> un bucle de cuadros, texturas, cámara, HUD y sonido. Es la parte de juego.</li>
+</ul>
+<p>Las dos corren en el <b>mismo hilo principal</b> y nunca al mismo tiempo. Primero se abre el lobby; cuando el jugador confirma una partida, el lobby se cierra y recién ahí arranca SDL. Al salir de la partida, SDL se destruye y puede volver a abrirse el lobby.</p>
+<div class="nota">El cliente no simula el mundo ni valida acciones. Solo traduce teclas y clics a comandos, guarda el último estado recibido y lo dibuja.</div>
+</section>
+
+<section class="page fotos" id="cliente-componentes"><h2>Componentes del cliente</h2>
+<figure class="shot" data-puml="cliente-componentes"><figcaption>Piezas principales y quién es dueño de qué</figcaption></figure>
+<p><code>Cliente</code> es el orquestador; <code>ConexionConServidor</code> aísla la red y <code>VistaPartida</code> concentra la partida SDL.</p>
+</section>
+
+<section class="page" id="cliente-arranque"><h2>Arranque y bucle principal</h2>
+<p><code class="ruta">client/main.cpp</code> solo valida los argumentos, lee la configuración, construye un <code>Cliente</code> y llama a <code>ejecutar()</code>. La configuración sale de un TOML y de <code class="ruta">cliente_id.dat</code>, que conserva el identificador entre ejecuciones.</p>
+<p>El constructor de <code>Cliente</code> arma tres piezas: la <code>ConfiguracionCliente</code>, la <code>ConexionConServidor</code> (que ya abre el socket y lanza sus hilos) y la <code>VistaPartida</code>. La vista se construye temprano, pero <b>SDL no se inicializa hasta que empieza una partida</b>.</p>
+<p><code>Cliente::ejecutar()</code> manda primero <code>Identificarse{id_cliente}</code> y después entra en una máquina de tres estados:</p>
+<pre>LOBBY  →  PARTIDA  →  LOBBY
+  ↓                      ↓
+SALIR  ←────────────── SALIR</pre>
+<ul>
+<li><code>ejecutar_lobby()</code> crea un <code>QApplication</code>, muestra <code>PantallaPrincipal</code> y bloquea en <code>app.exec()</code> hasta que la ventana se cierra.</li>
+<li><code>ejecutar_partida()</code> llama a <code>VistaPartida::ejecutar()</code> y traduce su resultado: volver al lobby o terminar el programa.</li>
+<li><code>SALIR</code> corta el <code>while</code>; los destructores cierran la conexión y liberan todo.</li>
+</ul>
+</section>
+
+<section class="page" id="cliente-red"><h2>La conexión con el servidor</h2>
+<p><code>ConexionConServidor</code> es la única puerta de red del cliente. Adentro tiene el <code>Socket</code>, el <code>ProtocoloCliente</code>, dos colas y dos hilos:</p>
+<ul>
+<li><b>Emisor:</b> saca comandos de <code>cola_comandos</code> y los escribe al socket.</li>
+<li><b>Receptor:</b> lee eventos del socket y los deja en <code>cola_eventos</code>.</li>
+</ul>
+<p>El hilo principal usa tres operaciones: <code>enviar_comando()</code> encola sin bloquear, <code>intentar_evento()</code> saca un evento si ya llegó y <code>esperar_evento()</code> espera hasta que llegue uno. Las colas desacoplan la interfaz de la red: el juego puede seguir dibujando aunque el servidor tarde en responder.</p>
+<p>Si el servidor se cae, las tres operaciones lanzan <code>ErrorConexionCerrada</code>. Durante la partida el cliente no reintenta, la excepción llega hasta <code>main</code> y el programa termina. En el lobby, algunas operaciones atrapan el error, muestran un mensaje y vuelven al menú.</p>
+</section>
+
+<section class="page" id="cliente-lobby"><h2>El lobby en Qt</h2>
+<p><code>PantallaPrincipal</code> es un <code>QMainWindow</code> armado con <code class="ruta">pantallaprincipal.ui</code> y recursos propios. Un <code>QStackedWidget</code> cambia entre el menú, la creación de partida, la lista de partidas guardadas y el formulario de personaje.</p>
+<ul>
+<li><b>Tarjetas:</b> cada partida guardada se muestra con una <code>TarjetaPartida</code>, que tiene el avatar, el nombre, el día y el tiempo jugado. Se puede seleccionar, eliminar o abrir con doble clic.</li>
+<li><b>Personaje:</b> <code>CompositorPersonaje</code> combina piel, pelo, ropa, pantalón, sombrero y colores. Los sliders actualizan la previsualización en vivo.</li>
+<li><b>Mundos:</b> el botón de mundo pide <code>ListarMundos</code> y deja elegir entre el mundo estándar y los mundos del editor.</li>
+<li><b>Animación:</b> un <code>QTimer</code> de 33 ms mueve el fondo y el logo; no tiene nada que ver con la simulación.</li>
+</ul>
+<p>Crear, unirse y listar mundos son operaciones <b>modales</b>: el lobby manda el comando y espera la respuesta con <code>esperar_evento()</code>. Mientras espera, la ventana no responde, pero es una espera corta y deliberada.</p>
+</section>
+
+<section class="page" id="cliente-transicion"><h2>De Qt a SDL</h2>
+<p>La transición ocurre en <code>confirmar_personaje()</code>. Según el modo, el lobby envía <code>CrearPartida</code> o <code>UnirsePartida</code> y espera en un bucle hasta recibir <code>EntradaExitosaAPartida</code> o <code>ErrorServidor</code>.</p>
+<p>Si la entrada es exitosa, guarda la respuesta en <code>partida_actual</code> y llama a <code>close()</code>. Eso hace que <code>app.exec()</code> retorne. Todavía dentro de <code>ejecutar_lobby()</code> se lee <code>mundo_seleccionado()</code>, porque la ventana sigue viva hasta que la función termina.</p>
+<p>Después:</p>
+<ul>
+<li>Si <code>partida_actual.codigo_partida</code> no está vacío, <code>Cliente</code> pasa a <code>PARTIDA</code>.</li>
+<li>Si está vacío, el jugador cerró el lobby y el estado es <code>SALIR</code>.</li>
+</ul>
+<div class="nota"><b>Clave:</b> cuando arranca SDL, el <code>QApplication</code> y la ventana Qt ya se destruyeron. Por eso Qt y SDL pueden compartir el hilo principal sin pisarse. Del lobby solo sobreviven la partida elegida y el nombre del mundo.</div>
+<p>Del lado del servidor, la conexión ya pasó a <code>EN_PARTIDA</code>; ese cambio se explicó en el capítulo 4.</p>
+</section>
+
+<section class="page" id="cliente-vistapartida"><h2>VistaPartida y su sesión</h2>
+<p><code>VistaPartida</code> es la dueña de la pantalla de juego, no del estado del juego. Su método <code>ejecutar(partida)</code> inicializa SDL y crea, en orden, todos los recursos que necesita:</p>
+<ul>
+<li><code>InicioDeSDL</code>, <code>Ventana</code>, <code>Renderizador</code> y <code>CursorDelJuego</code>.</li>
+<li>El chat, los mapas TMX, los iconos y los efectos de sonido.</li>
+<li>Los paneles del HUD, la escena del mundo, la entrada y la cámara.</li>
+</ul>
+<p>Como son muchos objetos y casi todos se usan en cada paso del cuadro, se agrupan en una <code>Sesion</code>: una struct de <b>referencias</b> a los objetos que <code>ejecutar()</code> posee. Así los pasos reciben una sola cosa en vez de veinte parámetros.</p>
+<p>El bucle llama siempre a los mismos pasos: <code>entrada.leer</code>, <code>atender_chat_y_mapa</code>, <code>atender_salida</code>, <code>atender_menu</code>, <code>actualizar_el_mundo</code>, <code>atender_al_jugador</code>, <code>dibujar_el_cuadro</code> y <code>limitar_cuadro</code>. Al final, <code>ejecutar()</code> devuelve un <code>bool</code>: <code>true</code> significa volver al lobby y <code>false</code> salir del programa.</p>
+<p>Cuando el jugador elige “volver al lobby”, la vista manda <code>SalirDePartida</code> y espera unos segundos a que el servidor confirme con <code>PartidaAbandonada</code>. Si no llega, igual vuelve. Al salir de <code>ejecutar()</code>, todos los recursos locales se destruyen en orden inverso y SDL queda apagado.</p>
+</section>
+
+<section class="page" id="cliente-estado"><h2>EstadoDeLaPartida</h2>
+<p><code>EstadoDeLaPartida</code> es la memoria de lo que el servidor mandó. Guarda el <code>EstadoJuego</code>, el inventario, el cofre, la tierra tratada, la hora, los jugadores del sector, las posiciones para el mapa general, los animales, los regalos y los lotes del centro comunitario.</p>
+<p>Tiene métodos para <b>reemplazar o parchear</b> esos datos, pero no dibuja, no hace sonar nada y no decide reglas. Su única responsabilidad es mantener el último estado coherente.</p>
+<p>Los eventos se aplican en <code class="ruta">vista_partida_eventos.cpp</code> y hay dos formas:</p>
+<ul>
+<li><b>Snapshot completo:</b> <code>EstadoJuego</code> reemplaza el mundo entero al entrar o cambiar de sector.</li>
+<li><b>Parche incremental:</b> <code>ObjetoColocado</code>, <code>DropRetirado</code>, <code>TierraCambiada</code>, <code>ActualizacionInventario</code> y similares tocan solo una parte.</li>
+</ul>
+<p>Alrededor de ese estado hay datos <b>solo del cliente</b> como las animaciones y sonidos de <code>AccionesDeJugadores</code>, el descanso, los lotes recién recibidos y la respuesta de <code>ConsultarCasilla</code>.</p>
+<div class="nota"><b>Ejemplo de autoridad:</b> al pasar el mouse por una casilla, el cliente pregunta <code>ConsultarCasilla</code>. El servidor responde si la acción es válida y el cliente solo pinta esa marca, pero nunca la calcula por su cuenta.</div>
+</section>
+
+<section class="page" id="cliente-entrada"><h2>Entrada y chat</h2>
+<p><code>EntradaDelUsuario::leer()</code> vacía la cola de eventos SDL y arma un struct <code>Pedidos</code>: salir, confirmar, clics, rueda, ranura de la barra, teclas de chat y texto ingresado. También guarda la posición del mouse.</p>
+<p>El movimiento no se guarda como una dirección fija, sino que se acumulan las teclas apretadas e <code>intencion()</code> arma un <code>Moverse</code> con un eje horizontal y otro vertical.</p>
+<p>El orden importa, <b>el chat consume entrada antes que el movimiento</b>. Mientras se escribe, las teclas van al texto y no al personaje. <code>VistaPartida</code> envía <code>Moverse</code> solo cuando la intención cambia; si hay un menú, un cofre, el chat u otro panel abierto, manda <code>Moverse{}</code> para frenar al jugador.</p>
+<p>Los clics se traducen con la cámara de la siguiente manera: posición del mouse → casilla del mundo. Según el botón, el ítem en mano y <code>Shift</code>, se manda un comando de uso. El servidor decide si se puede usar y qué efecto tiene.</p>
+</section>
+
+<section class="page" id="cliente-escena"><h2>La escena del mundo</h2>
+<p><code>EscenaDelMundo</code> coordina todos los gráficos del mundo: el personaje, los NPCs, los objetos, los cultivos, los animales, los enemigos, las trampas, la lluvia y la visión de mazmorra.Recibe el mapa en cada frame junto con el estado. No guarda estado de la partida sino que en cada cuadro recibe un <code>Datos</code> con referencias al estado, la cámara, el mapa y los efectos temporales.</p>
+<p>Dibuja en cuatro tandas:</p>
+<ol>
+<li><b>Piso:</b> capas bajas del mapa, tierra, cultivos, drops, enemigos y la marca de la casilla.</li>
+<li><b>Por altura:</b> jugadores, NPCs, objetos y animales ordenados por su coordenada <code>y</code>, para que lo que está más abajo tape lo de arriba.</li>
+<li><b>Encima:</b> capas altas del mapa, marcas de lotes y objetos que van sobre los jugadores.</li>
+<li><b>Ambiente:</b> oscuridad por hora, lluvia y visión reducida en la mazmorra.</li>
+</ol>
+<p><code>MapaGrafico</code> separa las capas del TMX en dos grupos: <b>bajo los jugadores</b> (suelo, edificios) y <b>sobre los jugadores</b> (copas de árboles, techos). Esa división es lo que permite que el personaje camine "entre" el suelo y las copas sin un motor de profundidad real.</p>
+</section>
+
+<section class="page fotos" id="cliente-render"><h2>Render, cámara y zoom</h2>
+<p>El mundo se dibuja con una <b>cámara</b> que centra al jugador propio y se recorta a los bordes del mapa. La escala de los tiles puede ser fija o automática según la altura de la pantalla.</p>
+
+<figure class="shot" data-puml="cliente-render"><figcaption>Orden de dibujo y uso de la textura intermedia</figcaption></figure>
+<p>la escena termina antes del HUD. La textura intermedia solo existe si hay zoom extra; sin zoom, la escena va directo a la ventana.</p>
+</section>
+
+<section class="page" id="cliente-hud"><h2>HUD, chat y audio</h2>
+<p><code>HudDeLaPartida</code> no es dueño de los paneles sino que se arma en cada frame con referencias y los dibuja en un orden fijo. Primero el mercado y el inventario, después energía, vida y dinero, el reloj, el nivel de mazmorra, los regalos, la ventana de lote, la pantalla de descanso, el mapa general, el chat, los avisos, los diálogos y, al final, el menú en juego.</p>
+<p><code>VistaChat</code> separa modelo, estilo y dibujo. <code>ModeloDeChat</code> guarda los mensajes; <code>estilo_del_chat.h</code> tiene medidas y colores; <code>CacheDeTexto</code> reutiliza las texturas de texto ya renderizado. También maneja emojis y emotes como imágenes y consume la entrada mientras se escribe.</p>
+<p><code>EfectosDeSonido</code> usa SDL_mixer. El ambiente va en loop en un canal reservado y la lluvia en otro, así no se pisan. Cada <code>.wav</code> se carga una sola vez, la primera vez que se pide, y el ambiente y los pasos pueden cambiar según el mapa.</p>
+<p><code>AccionesDeJugadores</code> es estado local, anima y hace sonar lo que hacen el jugador propio y los demás, pero no decide si una acción es válida porque eso ya lo hizo el servidor.</p>
+</section>
+
+<section class="page" id="cliente-sdl"><h2>La capa SDL</h2>
+<p>La inicialización y los recursos de SDL están encapsulados en <code class="ruta">client/vista_grafica/sdl/</code>. Son wrappers chicos donde el constructor adquiere el recurso y el destructor lo libera. Si algo falla, lanzan <code>std::runtime_error</code>.</p>
+<ul>
+<li><code>InicioDeSDL</code> inicializa SDL, SDL_image, SDL_mixer y SDL_ttf; su destructor las cierra.</li>
+<li><code>Ventana</code> y <code>Renderizador</code> envuelven <code>SDL_Window</code> y <code>SDL_Renderer</code>.</li>
+<li><code>Textura</code> y <code>Superficie</code> cargan imágenes y liberan su recurso; <code>Textura</code> además se puede mover.</li>
+<li><code>FuenteDelJuego</code> envuelve una <code>TTF_Font</code> y cachea los textos renderizados.</li>
+<li><code>CursorDelJuego</code> reemplaza el puntero del mouse mientras exista.</li>
+</ul>
+<div class="nota"><b>Fuente:</b> la letra de Stardew solo trae caracteres básicos; no tiene tildes, ñ, ¿ ni ¡. Por eso los textos del juego se escriben sin esos signos y la fuente se usa a un tamaño fijo.</div>
+<p>La configuración de ventana, renderizador, gráficos y sonido viene de <code>ConfiguracionCliente</code>.</p>
+</section>
+
+<section class="page" id="cliente-sdl-render"><h2>Ventana, render y recursos</h2>
+<p><code>Ventana</code> se crea en pantalla completa de escritorio o en modo ventana. En pantalla completa toma el tamaño del monitor y no se redimensiona, mientras que en ventana usa el ancho y alto configurados y solo permite redimensionar si la opción está activada.</p>
+<p><code>Renderizador</code> elige el backend según la configuración, que puede ser acelerado por GPU o por software, y opcionalmente con vsync. Es una decisión de configuración, no del código de dibujo. La diferencia en cuanto a rendimiento (uso del CPU) fue MUY notoria a la hora de hacer pruebas en distintos entornos, por lo que decidimos que valía la pena dejarlo como algo configurable. Recomendamos fuertemente revisar esta opción en el .toml del cliente antes de probar el juego para configurarlo correctamente y jugarlo de la mejor manera posible.</p>
+<p>El tamaño real de la ventana se consulta en cada cuadro. Si cambió, <code>VistaPartida</code> recrea la textura intermedia, la cámara y los paneles que dependen del tamaño. La escala automática de tiles se calcula según la altura y se acota entre <code>escala_de_tiles</code> y <code>escala_maxima_de_tiles</code>.</p>
+<div class="nota"><b>En resumen:</b> la vista es una capa fina. Recibe estado, entrada y configuración; dibuja y manda comandos. Toda la lógica del juego queda del otro lado de la red.</div>
 </section>
