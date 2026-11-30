@@ -184,7 +184,7 @@ body.zoom-abierto #ind{display:none!important}
 <p>Hay <b>tres ejecutables</b>: el servidor, el cliente y el editor de mapas. Los tres comparten un núcleo de código común con el protocolo, los mensajes, los sockets, las colas y la lectura de TMX.</p></section>
 
 <section class="page fotos" id="vision-arquitectura"><h2>Arquitectura global</h2>
-<figure class="shot" data-puml="arquitectura-global"><img src="diagramas/img/arquitectura-global.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/arquitectura-global.puml</span><figcaption>Los tres binarios y los archivos que comparten</figcaption></figure>
+<figure class="shot" data-puml="arquitectura-global"><img src="diagramas/img-manual/arquitectura-global.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/arquitectura-global.puml</span><figcaption>Los tres binarios y los archivos que comparten</figcaption></figure>
 <p class="que-mirar"> El cliente nunca decide reglas: solo manda intenciones y dibuja lo que recibe. El servidor concentra el estado y la simulación, y el editor alimenta los mundos que el servidor carga al crear una partida.</p></section>
 
 <section class="page" id="vision-stack"><h2>Stack y decisiones</h2>
@@ -222,7 +222,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="red-diag-hilos-srv"><h2>Hilos del servidor</h2>
-<figure class="shot" data-puml="hilos-servidor"><img src="diagramas/img/hilos-servidor.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/hilos-servidor.puml</span><figcaption>Hilos y colas del proceso servidor</figcaption></figure>
+<figure class="shot" data-puml="hilos-servidor"><img src="diagramas/img-manual/hilos-servidor.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/hilos-servidor.puml</span><figcaption>Hilos y colas del proceso servidor</figcaption></figure>
 <p class="que-mirar">El <code>Aceptador</code> crea un par receptor/emisor por cliente. En el lobby el receptor encola eventos directo en <code>cola_eventos</code>; dentro de una partida, la simulación usa <code>try_push</code> para no frenar el tick si un cliente se atrasa.</p>
 </section>
 
@@ -236,7 +236,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="red-diag-clase-cnx"><h2>Clase: ConexionConCliente</h2>
-<figure class="shot" data-puml="clase-conexion-cliente"><img src="diagramas/img/clase-conexion-cliente.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-conexion-cliente.puml</span><figcaption>Composición y dependencias de ConexionConCliente</figcaption></figure>
+<figure class="shot" data-puml="clase-conexion-cliente"><img src="diagramas/img-manual/clase-conexion-cliente.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-conexion-cliente.puml</span><figcaption>Composición y dependencias de ConexionConCliente</figcaption></figure>
 <p><code>ConexionConCliente</code> es dueña del socket, las colas y los dos hilos. Ni el receptor ni el emisor conocen el lobby o el juego: el receptor delega en <code>GestorDeComandos</code> y el emisor solo vacía <code>cola_eventos</code>.</p>
 </section>
 
@@ -252,7 +252,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="red-diag-hilos-cli"><h2>Hilos del cliente</h2>
-<figure class="shot" data-puml="hilos-cliente"><img src="diagramas/img/hilos-cliente.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/hilos-cliente.puml</span><figcaption>Hilos y colas en ConexionConServidor</figcaption></figure>
+<figure class="shot" data-puml="hilos-cliente"><img src="diagramas/img-manual/hilos-cliente.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/hilos-cliente.puml</span><figcaption>Hilos y colas en ConexionConServidor</figcaption></figure>
 <p class="que-mirar">El hilo <code>main</code> empuja las intenciones del cliente a <code>cola_comandos</code> y consume snapshots o avisos desde <code>cola_eventos</code>.</p>
 </section>
 
@@ -269,7 +269,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="red-diag-handshake"><h2>Conexión e identificación</h2>
-<figure class="shot" data-puml="secuencia-conexion-identificacion"><img src="diagramas/img/secuencia-conexion-identificacion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-conexion-identificacion.puml</span><figcaption>Secuencia desde el connect() hasta el primer comando de lobby</figcaption></figure>
+<figure class="shot" data-puml="secuencia-conexion-identificacion"><img src="diagramas/img-manual/secuencia-conexion-identificacion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-conexion-identificacion.puml</span><figcaption>Secuencia desde el connect() hasta el primer comando de lobby</figcaption></figure>
 <p class="que-mirar">No hay un evento de confirmación separado: al aceptar <code>Identificarse</code>, el servidor cambia el estado interno de la conexión a <code>EstadoLobby</code> y queda listo para responder <code>ListarPartidas</code>.</p>
 </section>
 
@@ -308,7 +308,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="red-diag-cierre"><h2>Secuencia de desconexión</h2>
-<figure class="shot" data-puml="secuencia-cierre-desconexion"><img src="diagramas/img/secuencia-cierre-desconexion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-cierre-desconexion.puml</span><figcaption>Cierre coordinado de una ConexionConCliente en el servidor</figcaption></figure>
+<figure class="shot" data-puml="secuencia-cierre-desconexion"><img src="diagramas/img-manual/secuencia-cierre-desconexion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-cierre-desconexion.puml</span><figcaption>Cierre coordinado de una ConexionConCliente en el servidor</figcaption></figure>
 <p>El orden <code>al_desconectar()</code> → <code>cola_eventos.close()</code> → <code>cerrar()</code> asegura que primero se libere al jugador del lobby o de la partida, después termine el emisor sin quedar colgado en <code>pop()</code>, y finalmente el <code>Aceptador</code> pueda hacer <code>join()</code> sin bloqueos.</p>
 </section>
 
@@ -321,7 +321,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="lobby-diag-estados"><h2>Estados de una conexión</h2>
-<figure class="shot" data-puml="estados-conexion"><img src="diagramas/img/estados-conexion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/estados-conexion.puml</span><figcaption>Transiciones de EstadoDeConexion dentro de GestorDeComandos</figcaption></figure>
+<figure class="shot" data-puml="estados-conexion"><img src="diagramas/img-manual/estados-conexion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/estados-conexion.puml</span><figcaption>Transiciones de EstadoDeConexion dentro de GestorDeComandos</figcaption></figure>
 <p class="que-mirar">Cada método devuelve un <code>unique_ptr&lt;EstadoDeConexion&gt;</code>: si es <code>nullptr</code>, la conexión sigue en el mismo estado; si devuelve otro objeto, <code>GestorDeComandos::manejar_comando()</code> reemplaza al actual. Al desconectarse, <code>al_desconectar()</code> limpia según el estado vigente.</p>
 </section>
 
@@ -352,7 +352,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="lobby-diag-admin"><h2>Clase: AdministradorDePartidas</h2>
-<figure class="shot" data-puml="clase-administrador-partidas"><img src="diagramas/img/clase-administrador-partidas.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-administrador-partidas.puml</span><figcaption>Relaciones entre el registro de partidas y las sesiones activas</figcaption></figure>
+<figure class="shot" data-puml="clase-administrador-partidas"><img src="diagramas/img-manual/clase-administrador-partidas.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-administrador-partidas.puml</span><figcaption>Relaciones entre el registro de partidas y las sesiones activas</figcaption></figure>
 <p><code>Partida</code> pertenece por valor al mapa <code>partidas</code>, mientras que <code>SesionDePartida</code> vive en un mapa separado de <code>unique_ptr</code> solo mientras <code>cantidad_de_conectados() &gt; 0</code>. <code>listar()</code> filtra únicamente las partidas donde <code>es_miembro(id_cliente)</code> es verdadero.</p>
 </section>
 
@@ -368,7 +368,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="lobby-diag-secuencia"><h2>Crear o unirse a una partida</h2>
-<figure class="shot" data-puml="secuencia-crear-unirse"><img src="diagramas/img/secuencia-crear-unirse.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-crear-unirse.puml</span><figcaption>Flujo completo desde el lobby Qt hasta el alta en SesionDePartida</figcaption></figure>
+<figure class="shot" data-puml="secuencia-crear-unirse"><img src="diagramas/img-manual/secuencia-crear-unirse.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-crear-unirse.puml</span><figcaption>Flujo completo desde el lobby Qt hasta el alta en SesionDePartida</figcaption></figure>
 <p class="que-mirar">El hilo receptor del cliente en <code>EstadoLobby</code> responde <code>EntradaExitosaAPartida</code> y recién ahí da de alta al jugador en <code>SesionDePartida</code>. Del lado del cliente, <code>PantallaPrincipal</code> guarda el evento y cierra la ventana Qt para ceder el hilo principal a SDL.</p>
 </section>
 
@@ -438,7 +438,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="part-diag-hilos"><h2>Hilos y colas de una partida</h2>
-<figure class="shot" data-puml="hilos-sesion-partida"><img src="diagramas/img/hilos-sesion-partida.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/hilos-sesion-partida.puml</span><figcaption>Comunicación entre los hilos de red y el hilo de simulación</figcaption></figure>
+<figure class="shot" data-puml="hilos-sesion-partida"><img src="diagramas/img-manual/hilos-sesion-partida.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/hilos-sesion-partida.puml</span><figcaption>Comunicación entre los hilos de red y el hilo de simulación</figcaption></figure>
 <p class="que-mirar">Ningún hilo receptor toca <code>Mundo</code> directamente: solo encola en <code>comandos</code> o anota cambios en <code>clientes</code>. A la inversa, el hilo de sesión nunca escribe en sockets: solo deposita eventos en cada <code>cola_eventos</code>.</p>
 </section>
 
@@ -465,7 +465,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="part-diag-tick"><h2>Anatomía de un tick</h2>
-<figure class="shot" data-puml="secuencia-tick"><img src="diagramas/img/secuencia-tick.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-tick.puml</span><figcaption>Ciclo de procesamiento de comandos, simulación y guardado</figcaption></figure>
+<figure class="shot" data-puml="secuencia-tick"><img src="diagramas/img-manual/secuencia-tick.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-tick.puml</span><figcaption>Ciclo de procesamiento de comandos, simulación y guardado</figcaption></figure>
 <p>Todo lo que modifica <code>Mundo</code> ocurre dentro del bloque protegido por <code>mutex_mundo</code>. El guardado en disco y el <code>sleep_until</code> quedan afuera para no bloquear consultas ni retener dos locks en orden inverso.</p>
 </section>
 
@@ -477,7 +477,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="part-diag-flujo"><h2>Flujo completo de un comando</h2>
-<figure class="shot" data-puml="flujo-comando-evento"><img src="diagramas/img/flujo-comando-evento.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/flujo-comando-evento.puml</span><figcaption>Recorrido de una intención del cliente hasta el evento de vuelta</figcaption></figure>
+<figure class="shot" data-puml="flujo-comando-evento"><img src="diagramas/img-manual/flujo-comando-evento.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/flujo-comando-evento.puml</span><figcaption>Recorrido de una intención del cliente hasta el evento de vuelta</figcaption></figure>
 <p class="que-mirar">El cliente no simula: manda <code>Moverse</code>, espera y dibuja. El servidor lo encola, lo procesa en el tick, modifica el <code>Sector</code> y emite un evento. El evento vuelve por la cola de la conexión y el cliente lo aplica a <code>EstadoDeLaPartida</code>.</p>
 </section>
 
@@ -505,12 +505,12 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="part-diag-mundo"><h2>Clase: Mundo</h2>
-<figure class="shot" data-puml="clase-mundo"><img src="diagramas/img/clase-mundo.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-mundo.puml</span><figcaption>Relaciones estructurales de Mundo</figcaption></figure>
+<figure class="shot" data-puml="clase-mundo"><img src="diagramas/img-manual/clase-mundo.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-mundo.puml</span><figcaption>Relaciones estructurales de Mundo</figcaption></figure>
 <p><code>Mundo</code> referencia <code>RecursosDeJuego</code> (solo lectura) y <code>Notificador</code> (salida), y posee los <code>Personaje</code>, el <code>GestorDeSectores</code> y el <code>GestorDeNpcs</code>. Los controladores se omiten acá para que el diagrama se lea; se detallan en el capítulo 5.</p>
 </section>
 
 <section class="page fotos" id="part-diag-sesion"><h2>Clase: SesionDePartida</h2>
-<figure class="shot" data-puml="clase-sesion"><img src="diagramas/img/clase-sesion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-sesion.puml</span><figcaption>La sesión como hilo, notificador y dueña del mundo</figcaption></figure>
+<figure class="shot" data-puml="clase-sesion"><img src="diagramas/img-manual/clase-sesion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-sesion.puml</span><figcaption>La sesión como hilo, notificador y dueña del mundo</figcaption></figure>
 <p class="que-mirar">La sesión hereda de <code>Thread</code> (es un hilo), implementa <code>Notificador</code> (es la salida del juego) y compone el <code>Mundo</code>, el <code>ChatDePartida</code> y la cola de comandos. Las colas de eventos no las posee: las referencia desde el mapa de clientes.</p>
 </section>
 
@@ -524,7 +524,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="part-diag-sector"><h2>Clase: Sector</h2>
-<figure class="shot" data-puml="clase-sector"><img src="diagramas/img/clase-sector.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-sector.puml</span><figcaption>Separación entre mapa de solo lectura y contenedores mutables del sector</figcaption></figure>
+<figure class="shot" data-puml="clase-sector"><img src="diagramas/img-manual/clase-sector.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-sector.puml</span><figcaption>Separación entre mapa de solo lectura y contenedores mutables del sector</figcaption></figure>
 <p><code>Sector</code> combina el <code>Mapa</code> inmutable con contenedores mutables independientes (<code>Colisiones</code>, <code>Jugadores</code>, <code>GestorDeObjetos</code>, <code>Drops</code>, además de tierra, huerta, cofres, enemigos, trampas y animales). El capítulo 5 explica por qué existe esta separación.</p>
 </section>
 
@@ -628,12 +628,12 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="logica-diag-capas"><h2>Cómo se conectan</h2>
-<figure class="shot" data-puml="capas-logica"><img src="diagramas/img/capas-logica.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/capas-logica.puml</span><figcaption>Capas de la lógica de negocio del servidor</figcaption></figure>
+<figure class="shot" data-puml="capas-logica"><img src="diagramas/img-manual/capas-logica.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/capas-logica.puml</span><figcaption>Capas de la lógica de negocio del servidor</figcaption></figure>
 <p class="que-mirar"><code>Mundo</code> compone los controladores, los gestores y los personajes. Los controladores leen los recursos, operan sobre gestores y personajes, y emiten por el notificador. Los sectores son los dueños del estado mutable de cada mapa.</p>
 </section>
 
 <section class="page fotos" id="logica-diag-controladores"><h2>Controladores y estado compartido</h2>
-<figure class="shot" data-puml="clase-controladores"><img src="diagramas/img/clase-controladores.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-controladores.puml</span><figcaption>Patrón de dependencias de los controladores</figcaption></figure>
+<figure class="shot" data-puml="clase-controladores"><img src="diagramas/img-manual/clase-controladores.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-controladores.puml</span><figcaption>Patrón de dependencias de los controladores</figcaption></figure>
 <p class="que-mirar">Todos los controladores comparten el mismo esqueleto: referencias a <code>GestorDeSectores</code>, al mapa de <code>Personaje</code>, a los recursos y al notificador. Ninguno posee el mundo; solo lo operan.</p>
 </section>
 
@@ -808,7 +808,7 @@ body.zoom-abierto #ind{display:none!important}
 </section>
 
 <section class="page fotos" id="cliente-componentes"><h2>Componentes del cliente</h2>
-<figure class="shot" data-puml="cliente-componentes"><img src="diagramas/img/cliente-componentes.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/cliente-componentes.puml</span><figcaption>Piezas principales y quién es dueño de qué</figcaption></figure>
+<figure class="shot" data-puml="cliente-componentes"><img src="diagramas/img-manual/cliente-componentes.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/cliente-componentes.puml</span><figcaption>Piezas principales y quién es dueño de qué</figcaption></figure>
 <p><code>Cliente</code> es el orquestador; <code>ConexionConServidor</code> aísla la red y <code>VistaPartida</code> concentra la partida SDL.</p>
 </section>
 
@@ -905,7 +905,7 @@ SALIR  ←────────────── SALIR</pre>
 <section class="page fotos" id="cliente-render"><h2>Render, cámara y zoom</h2>
 <p>El mundo se dibuja con una <b>cámara</b> que centra al jugador propio y se recorta a los bordes del mapa. La escala de los tiles puede ser fija o automática según la altura de la pantalla.</p>
 
-<figure class="shot" data-puml="cliente-render"><img src="diagramas/img/cliente-render.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/cliente-render.puml</span><figcaption>Orden de dibujo y uso de la textura intermedia</figcaption></figure>
+<figure class="shot" data-puml="cliente-render"><img src="diagramas/img-manual/cliente-render.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/cliente-render.puml</span><figcaption>Orden de dibujo y uso de la textura intermedia</figcaption></figure>
 <p>la escena termina antes del HUD. La textura intermedia solo existe si hay zoom extra; sin zoom, la escena va directo a la ventana.</p>
 </section>
 
@@ -958,7 +958,7 @@ SALIR  ←────────────── SALIR</pre>
 </section>
 
 <section class="page fotos" id="edit-diag-clase"><h2>Clase: VentanaPrincipalEditor</h2>
-<figure class="shot" data-puml="clase-editor"><img src="diagramas/img/clase-editor.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-editor.puml</span><figcaption>La ventana y las piezas que coordina</figcaption></figure>
+<figure class="shot" data-puml="clase-editor"><img src="diagramas/img-manual/clase-editor.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-editor.puml</span><figcaption>La ventana y las piezas que coordina</figcaption></figure>
 <p>La ventana es el centro: posee el modelo (<code>DefinicionDeMundo</code>), conecta lienzo, paleta y panel, y es la única que usa al validador. El lienzo trabaja directamente sobre un sector del modelo.</p>
 </section>
 
@@ -997,7 +997,7 @@ SALIR  ←────────────── SALIR</pre>
 </section>
 
 <section class="page fotos" id="edit-diag-secuencia"><h2>Secuencia: editar y validar</h2>
-<figure class="shot" data-puml="secuencia-edicion-validacion"><img src="diagramas/img/secuencia-edicion-validacion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-edicion-validacion.puml</span><figcaption>Qué ocurre desde que se pinta una casilla hasta que se muestra el resultado</figcaption></figure>
+<figure class="shot" data-puml="secuencia-edicion-validacion"><img src="diagramas/img-manual/secuencia-edicion-validacion.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-edicion-validacion.puml</span><figcaption>Qué ocurre desde que se pinta una casilla hasta que se muestra el resultado</figcaption></figure>
 <p>El lienzo nunca valida ni guarda historial: solo avisa que el mapa cambió. La ventana decide si apila un estado y siempre revalida, y el panel solo muestra el resultado.</p>
 </section>
 
@@ -1610,7 +1610,7 @@ SALIR  ←────────────── SALIR</pre>
 </section>
 
 <section class="page fotos" id="pers-diag-clase"><h2>Clases de persistencia</h2>
-<figure class="shot" data-puml="clase-persistencia"><img src="diagramas/img/clase-persistencia.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-persistencia.puml</span><figcaption>Las clases que leen y escriben los dos archivos</figcaption></figure>
+<figure class="shot" data-puml="clase-persistencia"><img src="diagramas/img-manual/clase-persistencia.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/clase-persistencia.puml</span><figcaption>Las clases que leen y escriben los dos archivos</figcaption></figure>
 <p> El serializador y el índice no escriben bytes por su cuenta: ambos usan las mismas piezas, <code>EscritorBinario</code> y <code>LectorBinario</code>. El serializador convierte de y hacia <code>DatosPartidaGuardada</code>, una copia simple del estado sin lógica.</p>
 </section>
 
@@ -1693,7 +1693,7 @@ SALIR  ←────────────── SALIR</pre>
 </section>
 
 <section class="page fotos" id="pers-diag-secuencia"><h2>Secuencia: guardado diario</h2>
-<figure class="shot" data-puml="secuencia-guardado-dia"><img src="diagramas/img/secuencia-guardado-dia.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-guardado-dia.puml</span><figcaption>Del fin del día al archivo en disco</figcaption></figure>
+<figure class="shot" data-puml="secuencia-guardado-dia"><img src="diagramas/img-manual/secuencia-guardado-dia.svg" alt="" onerror="this.parentNode.classList.add('falta')"><span class="hueco">FALTA diagramas/secuencia-guardado-dia.puml</span><figcaption>Del fin del día al archivo en disco</figcaption></figure>
 <p>El hilo de simulación suelta su mutex antes de pedir el guardado y el estado se copia bajo <code>mutex_mundo</code>; la escritura a disco ocurre ya con datos copiados.</p>
 </section>
 
