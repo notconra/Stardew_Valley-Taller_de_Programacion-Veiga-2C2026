@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <unordered_set>
 #include <vector>
 
 #include "capa_del_mapa.h"
@@ -22,6 +23,14 @@ struct EstampaUbicada {
 
 class MapaEditable {
 private:
+    struct ConfiguracionRedimension {
+        uint32_t tile_relleno;
+        uint8_t propiedades_relleno;
+        bool limpiar_bordes;
+        bool regenerar_perimetro;
+        std::unordered_set<uint32_t> tiles_suelo_a_restaurar;
+    };
+
     SectorActual sector;
     int cantidad_de_columnas;
     int cantidad_de_filas;
@@ -33,6 +42,9 @@ private:
     int buscar_indice_de_entidad(uint32_t identificador) const;
     const CapaDelMapa& obtener_capa(TipoCapa tipo) const;
     CapaDelMapa& obtener_capa_modificable(TipoCapa tipo);
+    void limpiar_bordes_este_y_sur(
+        uint32_t tile_relleno, uint8_t propiedades_relleno,
+        const std::unordered_set<uint32_t>& tiles_suelo_a_restaurar);
 
 public:
     MapaEditable(
@@ -114,6 +126,7 @@ public:
     void redimensionar(
         int nuevas_columnas, int nuevas_filas, uint32_t id_tile_relleno,
         uint8_t propiedades_relleno);
+    void redimensionar_sector(int nuevas_columnas, int nuevas_filas);
     void expandir(
         int agregar_izquierda, int agregar_arriba, int agregar_derecha, int agregar_abajo,
         uint32_t id_tile_relleno, uint8_t propiedades_relleno);

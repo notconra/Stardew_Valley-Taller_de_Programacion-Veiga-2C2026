@@ -1,6 +1,8 @@
 #include "mapa_editable.h"
 
+#include <map>
 #include <stdexcept>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -495,6 +497,44 @@ const std::vector<EstampaUbicada>& MapaEditable::listar_estampas_ubicadas() cons
     return estampas_ubicadas;
 }
 
+void MapaEditable::limpiar_bordes_este_y_sur(
+    uint32_t tile_relleno, uint8_t propiedades_relleno,
+    const std::unordered_set<uint32_t>& tiles_suelo_a_restaurar) {
+    if (cantidad_de_columnas <= 0 || cantidad_de_filas <= 0) {
+        return;
+    }
+
+    int columna_este = cantidad_de_columnas - 1;
+    for (int fila = 0; fila < cantidad_de_filas; ++fila) {
+        uint32_t tile_suelo =
+            obtener_casilla_en_capa(TipoCapa::SUELO, columna_este, fila).obtener_id_tile();
+        if (tiles_suelo_a_restaurar.contains(tile_suelo)) {
+            pintar_en_capa(TipoCapa::SUELO, columna_este, fila, tile_relleno, propiedades_relleno);
+        }
+        borrar_en_capa(TipoCapa::ESTRUCTURAS, columna_este, fila);
+        borrar_en_capa(TipoCapa::FRENTE, columna_este, fila);
+    }
+
+    int fila_sur_base = cantidad_de_filas - 1;
+    for (int columna = 0; columna < cantidad_de_columnas; ++columna) {
+        uint32_t tile_suelo =
+            obtener_casilla_en_capa(TipoCapa::SUELO, columna, fila_sur_base).obtener_id_tile();
+        if (tiles_suelo_a_restaurar.contains(tile_suelo)) {
+            pintar_en_capa(
+                TipoCapa::SUELO,
+                columna,
+                fila_sur_base,
+                tile_relleno,
+                propiedades_relleno);
+        }
+        borrar_en_capa(TipoCapa::ESTRUCTURAS, columna, fila_sur_base);
+        borrar_en_capa(TipoCapa::FRENTE, columna, fila_sur_base);
+        if (cantidad_de_filas >= 2) {
+            borrar_en_capa(TipoCapa::FRENTE, columna, cantidad_de_filas - 2);
+        }
+    }
+}
+
 void MapaEditable::redimensionar(
     int nuevas_columnas, int nuevas_filas, uint32_t id_tile_relleno, uint8_t propiedades_relleno) {
     expandir(
@@ -504,6 +544,57 @@ void MapaEditable::redimensionar(
         nuevas_filas - cantidad_de_filas,
         id_tile_relleno,
         propiedades_relleno);
+}
+
+void MapaEditable::redimensionar_sector(int nuevas_columnas, int nuevas_filas) {
+    if (nuevas_columnas == cantidad_de_columnas && nuevas_filas == cantidad_de_filas) {
+        return;
+    }
+
+    static const std::map<SectorActual, ConfiguracionRedimension> CONFIGURACIONES = {
+        {SectorActual::GRANJA,
+         {CatalogoDeTerrenos::obtener_tile_base(SectorActual::GRANJA),
+          PropiedadDeCasilla::CULTIVABLE | PropiedadDeCasilla::DECORABLE |
+              PropiedadDeCasilla::ADMITE_HIERBA,
+          true,
+          true,
+          {CatalogoDeEstampas::TILE_PASTO_PERIMETRAL,
+           CatalogoDeEstampas::TILE_PASTO_OSCURO_PERIMETRAL,
+           CatalogoDeEstampas::TILE_BORDE_SUR_TIERRA_GRANJA}}},
+        {SectorActual::PUEBLO,
+         {CatalogoDeTerrenos::obtener_tile_base(SectorActual::PUEBLO),
+          PropiedadDeCasilla::DECORABLE,
+          true,
+          true,
+          {}}},
+        {SectorActual::MERCADO,
+         {CatalogoDeTerrenos::obtener_tile_base(SectorActual::MERCADO),
+          PropiedadDeCasilla::DECORABLE,
+          false,
+          true,
+          {}}},
+        {SectorActual::CAVERNA, {0, PropiedadDeCasilla::BLOQUEA, false, false, {}}},
+    };
+
+    auto iterador = CONFIGURACIONES.find(sector);
+    if (iterador == CONFIGURACIONES.end()) {
+        return;
+    }
+    const ConfiguracionRedimension& configuracion = iterador->second;
+    if (configuracion.limpiar_bordes) {
+        limpiar_bordes_este_y_sur(
+            configuracion.tile_relleno,
+            configuracion.propiedades_relleno,
+            configuracion.tiles_suelo_a_restaurar);
+    }
+    redimensionar(
+        nuevas_columnas,
+        nuevas_filas,
+        configuracion.tile_relleno,
+        configuracion.propiedades_relleno);
+    if (configuracion.regenerar_perimetro) {
+        regenerar_perimetro();
+    }
 }
 
 void MapaEditable::expandir(
