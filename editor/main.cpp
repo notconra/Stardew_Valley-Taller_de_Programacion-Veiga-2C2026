@@ -27,3 +27,4 @@ int main(int cantidad_argumentos, char* argumentos[]) {
             QString::fromStdString(error.what()));
         return 1;
     }
+}

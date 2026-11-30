@@ -37,8 +37,8 @@ uint32_t ExportadorDeSectorTMX::traducir_tile_pueblo_para_exportar(uint32_t valo
     if (valor_crudo == 0) {
         return 0;
     }
-    uint32_t banderas = valor_crudo & 0xE0000000;
-    uint32_t identificador_puro = valor_crudo & 0x1FFFFFFF;
+    uint32_t banderas = valor_crudo & MASCARA_BANDERAS_ESPEJO_TILE;
+    uint32_t identificador_puro = valor_crudo & MASCARA_IDENTIFICADOR_TILE;
     if (identificador_puro == CatalogoDeTerrenos::obtener_tile_base(SectorActual::PUEBLO)) {
         return banderas | GID_PASTO_LANDSCAPE_PUEBLO;
     }

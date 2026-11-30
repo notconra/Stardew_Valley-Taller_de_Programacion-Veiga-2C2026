@@ -46,6 +46,8 @@ private:
     static constexpr int COLUMNA_SPAWN_CASA = 27;
     static constexpr int FILA_SPAWN_CASA = 28;
     static constexpr uint32_t GID_PASTO_LANDSCAPE_PUEBLO = 176;
+    static constexpr uint32_t MASCARA_IDENTIFICADOR_TILE = 0x1FFFFFFF;
+    static constexpr uint32_t MASCARA_BANDERAS_ESPEJO_TILE = 0xE0000000;
 
     // Tileset Casas (houses.png)
     static constexpr uint32_t FIRST_GID_HOUSES = 3224;
