@@ -1,6 +1,7 @@
 #include "comando_dinero.h"
 
 #include <cctype>
+#include <stdexcept>
 #include <string>
 
 #include "../mundo.h"
@@ -28,7 +29,7 @@ bool ComandoDinero::parsear_cantidad_positiva(const std::string& texto, uint32_t
         }
         resultado = static_cast<uint32_t>(valor);
         return true;
-    } catch (...) {
+    } catch (const std::logic_error&) {
         return false;
     }
 }

@@ -90,104 +90,73 @@ static constexpr const char* NOMBRE_SENDERO_SECUNDARIO = "Piso Texturizado";
 static constexpr const char* NOMBRE_PISO_GUIJARROS = "Piso con Guijarros";
 static constexpr const char* NOMBRE_BARRO_SUBTERRANEO = "Tierra Subterránea";
 
-static const std::map<SectorActual, std::vector<DefinicionTile>> CATALOGO_POR_SECTOR = {
-    {SectorActual::GRANJA,
-     {DefinicionTile{
-          NOMBRE_TIERRA_BASE,
-          TILE_TIERRA_BASE,
-          PropiedadDeCasilla::CULTIVABLE | PropiedadDeCasilla::DECORABLE |
-              PropiedadDeCasilla::ADMITE_HIERBA},
-      DefinicionTile{
-          NOMBRE_PASTO,
-          TILE_PASTO,
-          PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_HIERBA},
-      DefinicionTile{
-          NOMBRE_PASTO_CON_FLORES, TILE_PASTO_CON_FLORES, PropiedadDeCasilla::DECORABLE}}},
-    {SectorActual::PUEBLO,
-     {DefinicionTile{NOMBRE_PASTO_URBANO, TILE_PASTO_URBANO, PropiedadDeCasilla::DECORABLE},
-      DefinicionTile{NOMBRE_ADOQUIN_CALLE_1, TILE_ADOQUIN_CALLE_1, PropiedadDeCasilla::DECORABLE},
-      DefinicionTile{NOMBRE_BORDE_CAMINO, TILE_BORDE_CAMINO_NORTE, PropiedadDeCasilla::DECORABLE},
-      DefinicionTile{
-          NOMBRE_ESQUINA_EXTERIOR, TILE_ESQUINA_EXTERIOR_NOROESTE, PropiedadDeCasilla::DECORABLE},
-      DefinicionTile{
-          NOMBRE_ESQUINA_INTERIOR, TILE_ESQUINA_INTERIOR_NOROESTE, PropiedadDeCasilla::DECORABLE}}},
-    {SectorActual::CAVERNA,
-     {DefinicionTile{
-          NOMBRE_PISO_PIEDRA,
-          TILE_PISO_PIEDRA_CAVERNA,
-          PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
-      DefinicionTile{
-          NOMBRE_PISO_PIEDRA_OSCURA,
-          TILE_PISO_PIEDRA_OSCURA,
-          PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
-      DefinicionTile{
-          NOMBRE_SENDERO_MINERO,
-          TILE_SENDERO_CAVERNA,
-          PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
-      DefinicionTile{
-          NOMBRE_SENDERO_SECUNDARIO,
-          TILE_SENDERO_SECUNDARIO,
-          PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
-      DefinicionTile{
-          NOMBRE_PISO_GUIJARROS,
-          TILE_PISO_GUIJARROS_CAVERNA,
-          PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
-      DefinicionTile{
-          NOMBRE_BARRO_SUBTERRANEO,
-          TILE_BARRO_CAVERNA,
-          PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL}}},
-    {SectorActual::MERCADO,
-     {DefinicionTile{"Alfombra de Tienda", TILE_ALFOMBRA_MERCADO, PropiedadDeCasilla::DECORABLE},
-      DefinicionTile{"Piso de Madera", TILE_PISO_MERCADO, PropiedadDeCasilla::DECORABLE}}}};
-
-static const std::map<SectorActual, DefinicionTilesetTMX> TILESETS_POR_SECTOR = {
-    {SectorActual::GRANJA,
-     {NOMBRE_TILESET_EXTERIORES,
-      RUTA_TILESET_EXTERIORES,
-      CatalogoDeTerrenos::FIRST_GID_EXTERIORES_GRANJA,
-      CatalogoDeTerrenos::ANCHO_TILE_PIXELES,
-      CatalogoDeTerrenos::ALTO_TILE_PIXELES,
-      COLUMNAS_TILESET_EXTERIORES,
-      CANTIDAD_TILES_EXTERIORES,
-      ANCHO_IMAGEN_EXTERIORES,
-      ALTO_IMAGEN_EXTERIORES,
-      {}}},
-    {SectorActual::PUEBLO,
-     {NOMBRE_TILESET_PUEBLO,
-      RUTA_TILESET_PUEBLO,
-      CatalogoDeTerrenos::PRIMER_GID_POR_DEFECTO,
-      CatalogoDeTerrenos::ANCHO_TILE_PIXELES,
-      CatalogoDeTerrenos::ALTO_TILE_PIXELES,
-      COLUMNAS_TILESET_PUEBLO,
-      CANTIDAD_TILES_PUEBLO,
-      ANCHO_IMAGEN_PUEBLO,
-      ALTO_IMAGEN_PUEBLO,
-      {}}},
-    {SectorActual::CAVERNA,
-     {NOMBRE_TILESET_CAVERNA,
-      RUTA_TILESET_CAVERNA,
-      CatalogoDeTerrenos::PRIMER_GID_POR_DEFECTO,
-      CatalogoDeTerrenos::ANCHO_TILE_PIXELES,
-      CatalogoDeTerrenos::ALTO_TILE_PIXELES,
-      COLUMNAS_TILESET_CAVERNA,
-      CANTIDAD_TILES_CAVERNA,
-      ANCHO_IMAGEN_CAVERNA,
-      ALTO_IMAGEN_CAVERNA,
-      {}}},
-    {SectorActual::MERCADO,
-     {NOMBRE_TILESET_MERCADO,
-      RUTA_TILESET_MERCADO,
-      CatalogoDeTerrenos::PRIMER_GID_POR_DEFECTO,
-      CatalogoDeTerrenos::ANCHO_TILE_PIXELES,
-      CatalogoDeTerrenos::ALTO_TILE_PIXELES,
-      COLUMNAS_TILESET_MERCADO,
-      CANTIDAD_TILES_MERCADO,
-      ANCHO_IMAGEN_MERCADO,
-      ALTO_IMAGEN_MERCADO,
-      {}}}};
-
 const std::vector<DefinicionTile>& CatalogoDeTerrenos::obtener_catalogo_por_sector(
     SectorActual sector) {
+    static const std::map<SectorActual, std::vector<DefinicionTile>> CATALOGO_POR_SECTOR = {
+        {SectorActual::GRANJA,
+         {DefinicionTile{
+              NOMBRE_TIERRA_BASE,
+              TILE_TIERRA_BASE,
+              PropiedadDeCasilla::CULTIVABLE | PropiedadDeCasilla::DECORABLE |
+                  PropiedadDeCasilla::ADMITE_HIERBA},
+          DefinicionTile{
+              NOMBRE_PASTO,
+              TILE_PASTO,
+              PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_HIERBA},
+          DefinicionTile{
+              NOMBRE_PASTO_CON_FLORES,
+              TILE_PASTO_CON_FLORES,
+              PropiedadDeCasilla::DECORABLE}}},
+        {SectorActual::PUEBLO,
+         {DefinicionTile{NOMBRE_PASTO_URBANO, TILE_PASTO_URBANO, PropiedadDeCasilla::DECORABLE},
+          DefinicionTile{
+              NOMBRE_ADOQUIN_CALLE_1,
+              TILE_ADOQUIN_CALLE_1,
+              PropiedadDeCasilla::DECORABLE},
+          DefinicionTile{
+              NOMBRE_BORDE_CAMINO,
+              TILE_BORDE_CAMINO_NORTE,
+              PropiedadDeCasilla::DECORABLE},
+          DefinicionTile{
+              NOMBRE_ESQUINA_EXTERIOR,
+              TILE_ESQUINA_EXTERIOR_NOROESTE,
+              PropiedadDeCasilla::DECORABLE},
+          DefinicionTile{
+              NOMBRE_ESQUINA_INTERIOR,
+              TILE_ESQUINA_INTERIOR_NOROESTE,
+              PropiedadDeCasilla::DECORABLE}}},
+        {SectorActual::CAVERNA,
+         {DefinicionTile{
+              NOMBRE_PISO_PIEDRA,
+              TILE_PISO_PIEDRA_CAVERNA,
+              PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
+          DefinicionTile{
+              NOMBRE_PISO_PIEDRA_OSCURA,
+              TILE_PISO_PIEDRA_OSCURA,
+              PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
+          DefinicionTile{
+              NOMBRE_SENDERO_MINERO,
+              TILE_SENDERO_CAVERNA,
+              PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
+          DefinicionTile{
+              NOMBRE_SENDERO_SECUNDARIO,
+              TILE_SENDERO_SECUNDARIO,
+              PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
+          DefinicionTile{
+              NOMBRE_PISO_GUIJARROS,
+              TILE_PISO_GUIJARROS_CAVERNA,
+              PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL},
+          DefinicionTile{
+              NOMBRE_BARRO_SUBTERRANEO,
+              TILE_BARRO_CAVERNA,
+              PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL}}},
+        {SectorActual::MERCADO,
+         {DefinicionTile{
+              "Alfombra de Tienda",
+              TILE_ALFOMBRA_MERCADO,
+              PropiedadDeCasilla::DECORABLE},
+          DefinicionTile{"Piso de Madera", TILE_PISO_MERCADO, PropiedadDeCasilla::DECORABLE}}}};
+
     auto iterador = CATALOGO_POR_SECTOR.find(sector);
     if (iterador != CATALOGO_POR_SECTOR.end()) {
         return iterador->second;
@@ -195,7 +164,53 @@ const std::vector<DefinicionTile>& CatalogoDeTerrenos::obtener_catalogo_por_sect
     return CATALOGO_POR_SECTOR.at(SectorActual::GRANJA);
 }
 
-DefinicionTilesetTMX CatalogoDeTerrenos::obtener_tileset_sector(SectorActual sector) {
+const DefinicionTilesetTMX& CatalogoDeTerrenos::obtener_tileset_sector(SectorActual sector) {
+    static const std::map<SectorActual, DefinicionTilesetTMX> TILESETS_POR_SECTOR = {
+        {SectorActual::GRANJA,
+         {NOMBRE_TILESET_EXTERIORES,
+          RUTA_TILESET_EXTERIORES,
+          CatalogoDeTerrenos::FIRST_GID_EXTERIORES_GRANJA,
+          CatalogoDeTerrenos::ANCHO_TILE_PIXELES,
+          CatalogoDeTerrenos::ALTO_TILE_PIXELES,
+          COLUMNAS_TILESET_EXTERIORES,
+          CANTIDAD_TILES_EXTERIORES,
+          ANCHO_IMAGEN_EXTERIORES,
+          ALTO_IMAGEN_EXTERIORES,
+          {}}},
+        {SectorActual::PUEBLO,
+         {NOMBRE_TILESET_PUEBLO,
+          RUTA_TILESET_PUEBLO,
+          CatalogoDeTerrenos::PRIMER_GID_POR_DEFECTO,
+          CatalogoDeTerrenos::ANCHO_TILE_PIXELES,
+          CatalogoDeTerrenos::ALTO_TILE_PIXELES,
+          COLUMNAS_TILESET_PUEBLO,
+          CANTIDAD_TILES_PUEBLO,
+          ANCHO_IMAGEN_PUEBLO,
+          ALTO_IMAGEN_PUEBLO,
+          {}}},
+        {SectorActual::CAVERNA,
+         {NOMBRE_TILESET_CAVERNA,
+          RUTA_TILESET_CAVERNA,
+          CatalogoDeTerrenos::PRIMER_GID_POR_DEFECTO,
+          CatalogoDeTerrenos::ANCHO_TILE_PIXELES,
+          CatalogoDeTerrenos::ALTO_TILE_PIXELES,
+          COLUMNAS_TILESET_CAVERNA,
+          CANTIDAD_TILES_CAVERNA,
+          ANCHO_IMAGEN_CAVERNA,
+          ALTO_IMAGEN_CAVERNA,
+          {}}},
+        {SectorActual::MERCADO,
+         {NOMBRE_TILESET_MERCADO,
+          RUTA_TILESET_MERCADO,
+          CatalogoDeTerrenos::PRIMER_GID_POR_DEFECTO,
+          CatalogoDeTerrenos::ANCHO_TILE_PIXELES,
+          CatalogoDeTerrenos::ALTO_TILE_PIXELES,
+          COLUMNAS_TILESET_MERCADO,
+          CANTIDAD_TILES_MERCADO,
+          ANCHO_IMAGEN_MERCADO,
+          ALTO_IMAGEN_MERCADO,
+          {}}}};
+
     auto iterador = TILESETS_POR_SECTOR.find(sector);
     if (iterador != TILESETS_POR_SECTOR.end()) {
         return iterador->second;
@@ -204,70 +219,46 @@ DefinicionTilesetTMX CatalogoDeTerrenos::obtener_tileset_sector(SectorActual sec
 }
 
 uint32_t CatalogoDeTerrenos::obtener_tile_base(SectorActual sector) {
-    if (sector == SectorActual::CAVERNA) {
-        return TILE_PISO_PIEDRA_CAVERNA;
+    switch (sector) {
+        case SectorActual::CAVERNA:
+            return TILE_PISO_PIEDRA_CAVERNA;
+        case SectorActual::PUEBLO:
+            return TILE_PASTO_URBANO;
+        case SectorActual::MERCADO:
+            return TILE_ALFOMBRA_MERCADO;
+        case SectorActual::GRANJA:
+        default:
+            return TILE_TIERRA_BASE;
     }
-    if (sector == SectorActual::PUEBLO) {
-        return TILE_PASTO_URBANO;
-    }
-    if (sector == SectorActual::MERCADO) {
-        return TILE_ALFOMBRA_MERCADO;
-    }
-    return TILE_TIERRA_BASE;
 }
 
 uint32_t CatalogoDeTerrenos::rotar_tile_terreno(uint32_t id_tile) {
-    if (id_tile == TILE_BORDE_CAMINO_NORTE) {
-        return TILE_BORDE_CAMINO_ESTE;
+    switch (id_tile) {
+        case TILE_BORDE_CAMINO_NORTE:
+            return TILE_BORDE_CAMINO_ESTE;
+        case TILE_BORDE_CAMINO_ESTE:
+            return TILE_BORDE_CAMINO_SUR;
+        case TILE_BORDE_CAMINO_SUR:
+            return TILE_BORDE_CAMINO_OESTE;
+        case TILE_BORDE_CAMINO_OESTE:
+            return TILE_BORDE_CAMINO_NORTE;
+        case TILE_ESQUINA_EXTERIOR_NOROESTE:
+            return TILE_ESQUINA_EXTERIOR_NORESTE;
+        case TILE_ESQUINA_EXTERIOR_NORESTE:
+            return TILE_ESQUINA_EXTERIOR_SUDESTE;
+        case TILE_ESQUINA_EXTERIOR_SUDESTE:
+            return TILE_ESQUINA_EXTERIOR_SUDOESTE;
+        case TILE_ESQUINA_EXTERIOR_SUDOESTE:
+            return TILE_ESQUINA_EXTERIOR_NOROESTE;
+        case TILE_ESQUINA_INTERIOR_NOROESTE:
+            return TILE_ESQUINA_INTERIOR_NORESTE;
+        case TILE_ESQUINA_INTERIOR_NORESTE:
+            return TILE_ESQUINA_INTERIOR_SUDESTE;
+        case TILE_ESQUINA_INTERIOR_SUDESTE:
+            return TILE_ESQUINA_INTERIOR_SUDOESTE;
+        case TILE_ESQUINA_INTERIOR_SUDOESTE:
+            return TILE_ESQUINA_INTERIOR_NOROESTE;
+        default:
+            return id_tile;
     }
-    if (id_tile == TILE_BORDE_CAMINO_ESTE) {
-        return TILE_BORDE_CAMINO_SUR;
-    }
-    if (id_tile == TILE_BORDE_CAMINO_SUR) {
-        return TILE_BORDE_CAMINO_OESTE;
-    }
-    if (id_tile == TILE_BORDE_CAMINO_OESTE) {
-        return TILE_BORDE_CAMINO_NORTE;
-    }
-
-    if (id_tile == TILE_ESQUINA_EXTERIOR_NOROESTE) {
-        return TILE_ESQUINA_EXTERIOR_NORESTE;
-    }
-    if (id_tile == TILE_ESQUINA_EXTERIOR_NORESTE) {
-        return TILE_ESQUINA_EXTERIOR_SUDESTE;
-    }
-    if (id_tile == TILE_ESQUINA_EXTERIOR_SUDESTE) {
-        return TILE_ESQUINA_EXTERIOR_SUDOESTE;
-    }
-    if (id_tile == TILE_ESQUINA_EXTERIOR_SUDOESTE) {
-        return TILE_ESQUINA_EXTERIOR_NOROESTE;
-    }
-
-    if (id_tile == TILE_ESQUINA_INTERIOR_NOROESTE) {
-        return TILE_ESQUINA_INTERIOR_NORESTE;
-    }
-    if (id_tile == TILE_ESQUINA_INTERIOR_NORESTE) {
-        return TILE_ESQUINA_INTERIOR_SUDESTE;
-    }
-    if (id_tile == TILE_ESQUINA_INTERIOR_SUDESTE) {
-        return TILE_ESQUINA_INTERIOR_SUDOESTE;
-    }
-    if (id_tile == TILE_ESQUINA_INTERIOR_SUDOESTE) {
-        return TILE_ESQUINA_INTERIOR_NOROESTE;
-    }
-
-    return id_tile;
-}
-
-std::string CatalogoDeTerrenos::obtener_nombre_sector(SectorActual sector) {
-    if (sector == SectorActual::GRANJA) {
-        return "Granja";
-    }
-    if (sector == SectorActual::PUEBLO) {
-        return "Pueblo";
-    }
-    if (sector == SectorActual::MERCADO) {
-        return "Mercado";
-    }
-    return "Caverna";
 }

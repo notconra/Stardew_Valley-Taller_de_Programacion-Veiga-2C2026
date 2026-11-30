@@ -50,6 +50,15 @@ Jugador* Partida::buscar_jugador(uint32_t id_cliente) {
     return nullptr;
 }
 
+const Jugador* Partida::buscar_jugador(uint32_t id_cliente) const {
+    for (const Jugador& jugador : jugadores) {
+        if (jugador.id_cliente == id_cliente) {
+            return &jugador;
+        }
+    }
+    return nullptr;
+}
+
 bool Partida::mismo_nombre(const std::string& uno, const std::string& otro) {
     if (uno.size() != otro.size()) {
         return false;
@@ -71,6 +80,7 @@ ColorDeJugador Partida::proximo_color_libre() const {
         for (const Jugador& jugador : jugadores) {
             if (jugador.color == candidato) {
                 en_uso = true;
+                break;
             }
         }
         if (!en_uso) {
@@ -93,10 +103,9 @@ const std::vector<Jugador>& Partida::obtener_jugadores() const {
 }
 
 const AparienciaPersonaje& Partida::obtener_apariencia_jugador(uint32_t id_cliente) const {
-    for (const Jugador& jugador : jugadores) {
-        if (jugador.id_cliente == id_cliente) {
-            return jugador.apariencia;
-        }
+    const Jugador* jugador = buscar_jugador(id_cliente);
+    if (jugador != nullptr) {
+        return jugador->apariencia;
     }
     throw ErrorDePartida(
         CodigoError::NO_PERMITIDO,
@@ -124,21 +133,8 @@ void Partida::actualizar_segundos_jugados(uint32_t nuevos_segundos) {
     segundos_jugados = nuevos_segundos;
 }
 
-uint32_t Partida::obtener_dia() const {
-    return dia;
-}
-
-uint32_t Partida::obtener_segundos_jugados() const {
-    return segundos_jugados;
-}
-
 bool Partida::es_miembro(uint32_t id_cliente) const {
-    for (const Jugador& jugador : jugadores) {
-        if (jugador.id_cliente == id_cliente) {
-            return true;
-        }
-    }
-    return false;
+    return buscar_jugador(id_cliente) != nullptr;
 }
 
 uint8_t Partida::cantidad_de_jugadores() const {
@@ -146,21 +142,13 @@ uint8_t Partida::cantidad_de_jugadores() const {
 }
 
 std::string Partida::nombre_de_jugador(uint32_t id_cliente) const {
-    for (const Jugador& jugador : jugadores) {
-        if (jugador.id_cliente == id_cliente) {
-            return jugador.nombre_jugador;
-        }
-    }
-    return std::string();
+    const Jugador* jugador = buscar_jugador(id_cliente);
+    return jugador != nullptr ? jugador->nombre_jugador : std::string();
 }
 
 ColorDeJugador Partida::color_de_jugador(uint32_t id_cliente) const {
-    for (const Jugador& jugador : jugadores) {
-        if (jugador.id_cliente == id_cliente) {
-            return jugador.color;
-        }
-    }
-    return ColorDeJugador::AZUL;
+    const Jugador* jugador = buscar_jugador(id_cliente);
+    return jugador != nullptr ? jugador->color : ColorDeJugador::AZUL;
 }
 
 uint8_t Partida::cantidad_de_conectados() const {
@@ -174,20 +162,12 @@ uint8_t Partida::cantidad_de_conectados() const {
 }
 
 InfoPartida Partida::info(uint32_t id_cliente) const {
-    std::string nombre_personaje;
-    AparienciaPersonaje apariencia;
-    uint32_t monedas = 0;
-    size_t indice = 0;
-    bool encontrado = false;
-    while (indice < jugadores.size() && !encontrado) {
-        if (jugadores[indice].id_cliente == id_cliente) {
-            nombre_personaje = jugadores[indice].nombre_jugador;
-            apariencia = jugadores[indice].apariencia;
-            monedas = jugadores[indice].monedas;
-            encontrado = true;
-        }
-        ++indice;
-    }
+    const Jugador* jugador = buscar_jugador(id_cliente);
+    const std::string nombre_personaje =
+        jugador != nullptr ? jugador->nombre_jugador : std::string();
+    const AparienciaPersonaje apariencia =
+        jugador != nullptr ? jugador->apariencia : AparienciaPersonaje{};
+    const uint32_t monedas = jugador != nullptr ? jugador->monedas : 0;
 
     return InfoPartida{
         codigo,

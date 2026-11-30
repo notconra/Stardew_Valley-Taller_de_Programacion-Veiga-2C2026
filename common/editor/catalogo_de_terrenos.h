@@ -1,7 +1,6 @@
 #ifndef CATALOGO_DE_TERRENOS_H
 #define CATALOGO_DE_TERRENOS_H
 
-#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -24,10 +23,9 @@ public:
     static constexpr uint32_t FIRST_GID_EXTERIORES_GRANJA = 129;
 
     static const std::vector<DefinicionTile>& obtener_catalogo_por_sector(SectorActual sector);
-    static DefinicionTilesetTMX obtener_tileset_sector(SectorActual sector);
+    static const DefinicionTilesetTMX& obtener_tileset_sector(SectorActual sector);
     static uint32_t obtener_tile_base(SectorActual sector);
     static uint32_t rotar_tile_terreno(uint32_t id_tile);
-    static std::string obtener_nombre_sector(SectorActual sector);
 };
 
 #endif  // CATALOGO_DE_TERRENOS_H

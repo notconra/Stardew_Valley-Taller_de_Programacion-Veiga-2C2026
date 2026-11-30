@@ -35,6 +35,7 @@ private:
     uint32_t segundos_jugados = 0;
 
     Jugador* buscar_jugador(uint32_t id_cliente);
+    const Jugador* buscar_jugador(uint32_t id_cliente) const;
 
     // Compara nombres sin distinguir mayúsculas ni minúsculas, porque el chat busca privados así.
     static bool mismo_nombre(const std::string& uno, const std::string& otro);
@@ -63,8 +64,6 @@ public:
     void actualizar_dia(uint32_t nuevo_dia);
     void actualizar_segundos_jugados(uint32_t nuevos_segundos);
     void actualizar_monedas_jugadores(const std::vector<DatosJugadorGuardado>& datos_jugadores);
-    uint32_t obtener_dia() const;
-    uint32_t obtener_segundos_jugados() const;
 
     // Devuelve true si el cliente tiene lugar en la partida, esté conectado o no.
     bool es_miembro(uint32_t id_cliente) const;

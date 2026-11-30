@@ -8,12 +8,13 @@
 #include <string>
 #include <vector>
 
-#include "../../../common/tipo_trampa.h"
 #include "../../../common/mensajes/mensajes_partida.h"
 #include "../../../common/tipo_animal.h"
 #include "../../../common/tipo_enemigo.h"
 #include "../../../common/tipo_item.h"
+#include "../../../common/tipo_trampa.h"
 #include "../../configuracion/configuracion_cliente_datos.h"
+#include "sonido.h"
 
 // Los efectos de sonido del juego: ambiente de fondo (en loop), paso al caminar, uso de cada
 // herramienta y golpe y muerte de cada tipo de enemigo. El ambiente y los pasos pueden cambiar
@@ -44,7 +45,7 @@ private:
 
     std::string ruta_ambiente_general;
     std::string ruta_paso_general;
-    std::map<std::string, Mix_Chunk*> sonidos_por_ruta;
+    std::map<std::string, Sonido> sonidos_por_ruta;
     Mix_Chunk* ambiente_sonando = nullptr;
     Mix_Chunk* paso_actual = nullptr;
     Mix_Chunk* accion = nullptr;

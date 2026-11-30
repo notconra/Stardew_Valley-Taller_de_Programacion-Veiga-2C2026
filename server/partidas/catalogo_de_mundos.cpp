@@ -10,6 +10,22 @@
 #include "../../common/editor/cargador_de_mundo_tmx.h"
 #include "../../common/editor/validador_de_mundo.h"
 
+bool CatalogoDeMundos::validar_mundo(
+    const std::string& ruta_carpeta, const std::string& nombre) const {
+    try {
+        const ResultadoValidacion resultado =
+            ValidadorDeMundo::validar(CargadorDeMundoTMX::cargar_mundo(ruta_carpeta));
+        if (!resultado.es_valido) {
+            std::cerr << "[mundos] '" << nombre << "' no es valido y no se ofrece\n";
+            return false;
+        }
+        return true;
+    } catch (const std::exception& excepcion) {
+        std::cerr << "[mundos] no se pudo abrir '" << nombre << "': " << excepcion.what() << "\n";
+        return false;
+    }
+}
+
 std::vector<std::string> CatalogoDeMundos::listar() const {
     std::vector<std::string> mundos;
     std::error_code error;
@@ -21,17 +37,8 @@ std::vector<std::string> CatalogoDeMundos::listar() const {
             continue;
         }
         const std::string nombre = entrada.path().filename().string();
-        try {
-            const ResultadoValidacion resultado = ValidadorDeMundo::validar(
-                CargadorDeMundoTMX::cargar_mundo(entrada.path().string()));
-            if (resultado.es_valido) {
-                mundos.push_back(nombre);
-            } else {
-                std::cerr << "[mundos] '" << nombre << "' no es valido y no se ofrece\n";
-            }
-        } catch (const std::exception& excepcion) {
-            std::cerr << "[mundos] no se pudo abrir '" << nombre << "': " << excepcion.what()
-                      << "\n";
+        if (validar_mundo(entrada.path().string(), nombre)) {
+            mundos.push_back(nombre);
         }
     }
     std::sort(mundos.begin(), mundos.end());
@@ -42,6 +49,15 @@ bool CatalogoDeMundos::es_valido(const std::string& nombre_mundo) const {
     if (nombre_mundo.empty() || nombre_mundo == NOMBRE_DEL_MUNDO_ESTANDAR) {
         return true;
     }
-    const std::vector<std::string> mundos = listar();
-    return std::find(mundos.begin(), mundos.end(), nombre_mundo) != mundos.end();
+    if (nombre_mundo == "." || nombre_mundo == ".." ||
+        nombre_mundo.find('/') != std::string::npos ||
+        nombre_mundo.find('\\') != std::string::npos) {
+        return false;
+    }
+    std::error_code error;
+    const std::filesystem::path ruta = std::filesystem::path(CARPETA_DE_MUNDOS) / nombre_mundo;
+    if (!std::filesystem::is_directory(ruta, error)) {
+        return false;
+    }
+    return validar_mundo(ruta.string(), nombre_mundo);
 }

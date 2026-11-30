@@ -1,6 +1,9 @@
 #include "catalogo_de_enemigos.h"
 
+#include <map>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 DefinicionDeEnemigo definicion_de_combate(
     TipoEnemigo tipo, const std::string& clave, const ConfiguracionEnemigoServidor& configuracion) {

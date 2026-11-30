@@ -1,5 +1,7 @@
 #include "validador_de_mundo.h"
 
+#include <array>
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -210,108 +212,36 @@ bool ValidadorDeMundo::calcular_casilla_llegada_borde(
            mapa.casilla_es_transitable(columna_llegada, fila_llegada);
 }
 
-bool ValidadorDeMundo::existe_camino_transitable(
-    const MapaEditable& mapa, const EntidadDelMapa& entidad_a, const EntidadDelMapa& entidad_b) {
-    if (!tiene_acceso_perimetral_transitable(mapa, entidad_a) ||
-        !tiene_acceso_perimetral_transitable(mapa, entidad_b)) {
+bool ValidadorDeMundo::existe_camino_desde_semillas(
+    const MapaEditable& mapa, const std::vector<std::pair<int, int>>& semillas,
+    const EntidadDelMapa& destino) {
+    if (semillas.empty()) {
         return false;
     }
 
     int total_columnas = mapa.obtener_cantidad_de_columnas();
     int total_filas = mapa.obtener_cantidad_de_filas();
+    if (total_columnas <= 0 || total_filas <= 0) {
+        return false;
+    }
 
-    std::vector<std::vector<bool>> visitados(total_filas, std::vector<bool>(total_columnas, false));
+    std::vector<uint8_t> visitados(
+        static_cast<size_t>(total_filas) * static_cast<size_t>(total_columnas),
+        0);
     std::vector<std::pair<int, int>> cola;
-    size_t indice_cola = 0;
-
-    int origen_col = 0;
-    int origen_fila = 0;
-    entidad_a.consultar_origen(origen_col, origen_fila);
-    int ancho_a = 0;
-    int alto_a = 0;
-    entidad_a.consultar_dimensiones(ancho_a, alto_a);
-
-    int c = origen_col;
-    while (c < origen_col + ancho_a) {
-        if (mapa.esta_dentro(c, origen_fila - 1) &&
-            mapa.casilla_es_transitable(c, origen_fila - 1)) {
-            visitados[origen_fila - 1][c] = true;
-            cola.push_back({c, origen_fila - 1});
-        }
-        if (mapa.esta_dentro(c, origen_fila + alto_a) &&
-            mapa.casilla_es_transitable(c, origen_fila + alto_a)) {
-            visitados[origen_fila + alto_a][c] = true;
-            cola.push_back({c, origen_fila + alto_a});
-        }
-        c++;
-    }
-
-    int f = origen_fila;
-    while (f < origen_fila + alto_a) {
-        if (mapa.esta_dentro(origen_col - 1, f) && mapa.casilla_es_transitable(origen_col - 1, f)) {
-            visitados[f][origen_col - 1] = true;
-            cola.push_back({origen_col - 1, f});
-        }
-        if (mapa.esta_dentro(origen_col + ancho_a, f) &&
-            mapa.casilla_es_transitable(origen_col + ancho_a, f)) {
-            visitados[f][origen_col + ancho_a] = true;
-            cola.push_back({origen_col + ancho_a, f});
-        }
-        f++;
-    }
-
-    bool camino_encontrado = false;
-    while (indice_cola < cola.size() && !camino_encontrado) {
-        int actual_x = cola[indice_cola].first;
-        int actual_y = cola[indice_cola].second;
-        indice_cola++;
-
-        if (entidad_b.ocupa_casilla(actual_x, actual_y) ||
-            entidad_b.ocupa_casilla(actual_x + 1, actual_y) ||
-            entidad_b.ocupa_casilla(actual_x - 1, actual_y) ||
-            entidad_b.ocupa_casilla(actual_x, actual_y + 1) ||
-            entidad_b.ocupa_casilla(actual_x, actual_y - 1)) {
-            camino_encontrado = true;
-        } else {
-            int desplazamientos_x[4] = {0, 0, 1, -1};
-            int desplazamientos_y[4] = {1, -1, 0, 0};
-            int vecino = 0;
-            while (vecino < 4) {
-                int nuevo_x = actual_x + desplazamientos_x[vecino];
-                int nuevo_y = actual_y + desplazamientos_y[vecino];
-                if (mapa.esta_dentro(nuevo_x, nuevo_y) && !visitados[nuevo_y][nuevo_x] &&
-                    mapa.casilla_es_transitable(nuevo_x, nuevo_y)) {
-                    visitados[nuevo_y][nuevo_x] = true;
-                    cola.push_back({nuevo_x, nuevo_y});
-                }
-                vecino++;
+    for (const auto& [col, fil] : semillas) {
+        if (mapa.esta_dentro(col, fil) && mapa.casilla_es_transitable(col, fil)) {
+            size_t idx = static_cast<size_t>(fil) * static_cast<size_t>(total_columnas) +
+                         static_cast<size_t>(col);
+            if (visitados[idx] == 0) {
+                visitados[idx] = 1;
+                cola.push_back({col, fil});
             }
         }
     }
 
-    return camino_encontrado;
-}
-
-bool ValidadorDeMundo::existe_camino_desde_coordenada(
-    const MapaEditable& mapa, int columna_inicio, int fila_inicio, const EntidadDelMapa& destino) {
-    if (!mapa.esta_dentro(columna_inicio, fila_inicio) ||
-        !mapa.casilla_es_transitable(columna_inicio, fila_inicio)) {
-        return false;
-    }
-
-    int cantidad_columnas = mapa.obtener_cantidad_de_columnas();
-    int cantidad_filas = mapa.obtener_cantidad_de_filas();
-    std::vector<std::vector<bool>> visitados(
-        cantidad_filas,
-        std::vector<bool>(cantidad_columnas, false));
-    std::vector<std::pair<int, int>> cola;
     size_t indice_cola = 0;
-
-    visitados[fila_inicio][columna_inicio] = true;
-    cola.push_back({columna_inicio, fila_inicio});
-
-    bool camino_encontrado = false;
-    while (indice_cola < cola.size() && !camino_encontrado) {
+    while (indice_cola < cola.size()) {
         int actual_x = cola[indice_cola].first;
         int actual_y = cola[indice_cola].second;
         indice_cola++;
@@ -321,25 +251,58 @@ bool ValidadorDeMundo::existe_camino_desde_coordenada(
             destino.ocupa_casilla(actual_x - 1, actual_y) ||
             destino.ocupa_casilla(actual_x, actual_y + 1) ||
             destino.ocupa_casilla(actual_x, actual_y - 1)) {
-            camino_encontrado = true;
-        } else {
-            int desplazamientos_x[4] = {0, 0, 1, -1};
-            int desplazamientos_y[4] = {1, -1, 0, 0};
-            int vecino = 0;
-            while (vecino < 4) {
-                int nuevo_x = actual_x + desplazamientos_x[vecino];
-                int nuevo_y = actual_y + desplazamientos_y[vecino];
-                if (mapa.esta_dentro(nuevo_x, nuevo_y) && !visitados[nuevo_y][nuevo_x] &&
-                    mapa.casilla_es_transitable(nuevo_x, nuevo_y)) {
-                    visitados[nuevo_y][nuevo_x] = true;
-                    cola.push_back({nuevo_x, nuevo_y});
-                }
-                vecino++;
+            return true;
+        }
+
+        static constexpr int DESPLAZAMIENTOS_X[4] = {0, 0, 1, -1};
+        static constexpr int DESPLAZAMIENTOS_Y[4] = {1, -1, 0, 0};
+        for (int vecino = 0; vecino < 4; ++vecino) {
+            int nuevo_x = actual_x + DESPLAZAMIENTOS_X[vecino];
+            int nuevo_y = actual_y + DESPLAZAMIENTOS_Y[vecino];
+            if (!mapa.esta_dentro(nuevo_x, nuevo_y)) {
+                continue;
+            }
+            size_t idx = static_cast<size_t>(nuevo_y) * static_cast<size_t>(total_columnas) +
+                         static_cast<size_t>(nuevo_x);
+            if (visitados[idx] == 0 && mapa.casilla_es_transitable(nuevo_x, nuevo_y)) {
+                visitados[idx] = 1;
+                cola.push_back({nuevo_x, nuevo_y});
             }
         }
     }
 
-    return camino_encontrado;
+    return false;
+}
+
+bool ValidadorDeMundo::existe_camino_transitable(
+    const MapaEditable& mapa, const EntidadDelMapa& entidad_a, const EntidadDelMapa& entidad_b) {
+    if (!tiene_acceso_perimetral_transitable(mapa, entidad_a) ||
+        !tiene_acceso_perimetral_transitable(mapa, entidad_b)) {
+        return false;
+    }
+
+    int origen_col = 0;
+    int origen_fila = 0;
+    entidad_a.consultar_origen(origen_col, origen_fila);
+    int ancho_a = 0;
+    int alto_a = 0;
+    entidad_a.consultar_dimensiones(ancho_a, alto_a);
+
+    std::vector<std::pair<int, int>> semillas;
+    for (int c = origen_col; c < origen_col + ancho_a; ++c) {
+        semillas.push_back({c, origen_fila - 1});
+        semillas.push_back({c, origen_fila + alto_a});
+    }
+    for (int f = origen_fila; f < origen_fila + alto_a; ++f) {
+        semillas.push_back({origen_col - 1, f});
+        semillas.push_back({origen_col + ancho_a, f});
+    }
+    return existe_camino_desde_semillas(mapa, semillas, entidad_b);
+}
+
+bool ValidadorDeMundo::existe_camino_desde_coordenada(
+    const MapaEditable& mapa, int columna_inicio, int fila_inicio, const EntidadDelMapa& destino) {
+    return existe_camino_desde_semillas(mapa, {{columna_inicio, fila_inicio}}, destino);
 }
 
 ResultadoValidacion ValidadorDeMundo::validar(const DefinicionDeMundo& mundo) {
@@ -354,9 +317,11 @@ ResultadoValidacion ValidadorDeMundo::validar(const DefinicionDeMundo& mundo) {
     if (granja.obtener_cantidad_de_columnas() < MapaEditable::MINIMO_COLUMNAS_TOTALES_GRANJA ||
         granja.obtener_cantidad_de_filas() < MapaEditable::MINIMO_FILAS_TOTALES_GRANJA) {
         resultado.agregar_error(
-            "La granja es demasiado chica. Las dimensiones mínimas con perímetro son 16x13 "
-            "casillas "
-            "para poder albergar la cabaña y la caseta de la mina sin solapamientos.",
+            "La granja es demasiado chica. Las dimensiones mínimas con perímetro son " +
+                std::to_string(MapaEditable::MINIMO_COLUMNAS_TOTALES_GRANJA) + "x" +
+                std::to_string(MapaEditable::MINIMO_FILAS_TOTALES_GRANJA) +
+                " casillas para poder albergar la cabaña y la caseta de la mina sin "
+                "solapamientos.",
             0);
     }
 
@@ -504,104 +469,72 @@ ResultadoValidacion ValidadorDeMundo::validar(const DefinicionDeMundo& mundo) {
 
     // 3. Validar Sector Mercado
     const MapaEditable& mercado = mundo.obtener_sector_mercado();
-    std::vector<EntidadDelMapa> puestos_marnie =
-        mercado.listar_entidades_por_tipo(TipoEntidad::PUESTO_MARNIE);
-    if (puestos_marnie.empty()) {
-        resultado.agregar_error("Falta el puesto de Marnie en el mercado.", 2);
-    } else if (puestos_marnie.size() > 1) {
-        resultado.agregar_error("Solo puede haber un puesto de Marnie en el mercado.", 2);
-    } else if (!tiene_acceso_perimetral_transitable(mercado, puestos_marnie[0])) {
-        resultado.agregar_error("El puesto de Marnie está totalmente bloqueado por obstáculos.", 2);
-    }
-
-    std::vector<EntidadDelMapa> puestos_clint =
-        mercado.listar_entidades_por_tipo(TipoEntidad::PUESTO_CLINT);
-    if (puestos_clint.empty()) {
-        resultado.agregar_error("Falta el puesto de Clint en el mercado.", 2);
-    } else if (puestos_clint.size() > 1) {
-        resultado.agregar_error("Solo puede haber un puesto de Clint en el mercado.", 2);
-    } else if (!tiene_acceso_perimetral_transitable(mercado, puestos_clint[0])) {
-        resultado.agregar_error("El puesto de Clint está totalmente bloqueado por obstáculos.", 2);
-    }
-
-    std::vector<EntidadDelMapa> puestos_pierre =
-        mercado.listar_entidades_por_tipo(TipoEntidad::PUESTO_PIERRE);
-    if (puestos_pierre.empty()) {
-        resultado.agregar_error("Falta el puesto de Pierre en el mercado.", 2);
-    } else if (puestos_pierre.size() > 1) {
-        resultado.agregar_error("Solo puede haber un puesto de Pierre en el mercado.", 2);
-    } else if (!tiene_acceso_perimetral_transitable(mercado, puestos_pierre[0])) {
-        resultado.agregar_error("El puesto de Pierre está totalmente bloqueado por obstáculos.", 2);
-    }
-
-    std::vector<EntidadDelMapa> puestos_robin =
-        mercado.listar_entidades_por_tipo(TipoEntidad::PUESTO_ROBIN);
-    if (puestos_robin.empty()) {
-        resultado.agregar_error("Falta el puesto de Robin en el mercado.", 2);
-    } else if (puestos_robin.size() > 1) {
-        resultado.agregar_error("Solo puede haber un puesto de Robin en el mercado.", 2);
-    } else if (!tiene_acceso_perimetral_transitable(mercado, puestos_robin[0])) {
-        resultado.agregar_error("El puesto de Robin está totalmente bloqueado por obstáculos.", 2);
-    }
+    struct PuestoRequerido {
+        TipoEntidad tipo;
+        const char* nombre;
+    };
+    static constexpr std::array<PuestoRequerido, 4> PUESTOS_MERCADO = {{
+        {TipoEntidad::PUESTO_MARNIE, "Marnie"},
+        {TipoEntidad::PUESTO_CLINT, "Clint"},
+        {TipoEntidad::PUESTO_PIERRE, "Pierre"},
+        {TipoEntidad::PUESTO_ROBIN, "Robin"},
+    }};
 
     int columna_salida_mercado = mercado.obtener_cantidad_de_columnas() / 2;
     int fila_salida_mercado = mercado.obtener_cantidad_de_filas() - 2;
-
-    if (!mercado.casilla_es_transitable(columna_salida_mercado, fila_salida_mercado)) {
+    bool salida_mercado_transitable =
+        mercado.casilla_es_transitable(columna_salida_mercado, fila_salida_mercado);
+    if (!salida_mercado_transitable) {
         resultado.agregar_error(
             "La salida hacia el pueblo en el mercado está bloqueada por obstáculos.",
             2);
-    } else {
-        if (!puestos_marnie.empty() && !existe_camino_desde_coordenada(
-                                           mercado,
-                                           columna_salida_mercado,
-                                           fila_salida_mercado,
-                                           puestos_marnie[0])) {
+    }
+
+    for (const PuestoRequerido& requerido : PUESTOS_MERCADO) {
+        std::vector<EntidadDelMapa> puestos = mercado.listar_entidades_por_tipo(requerido.tipo);
+        if (puestos.empty()) {
             resultado.agregar_error(
-                "No existe un camino transitable entre la salida al pueblo y el puesto de Marnie.",
+                std::string("Falta el puesto de ") + requerido.nombre + " en el mercado.",
+                2);
+            continue;
+        }
+        if (puestos.size() > 1) {
+            resultado.agregar_error(
+                std::string("Solo puede haber un puesto de ") + requerido.nombre +
+                    " en el mercado.",
+                2);
+        } else if (!tiene_acceso_perimetral_transitable(mercado, puestos[0])) {
+            resultado.agregar_error(
+                std::string("El puesto de ") + requerido.nombre +
+                    " está totalmente bloqueado por obstáculos.",
                 2);
         }
-        if (!puestos_clint.empty() && !existe_camino_desde_coordenada(
-                                          mercado,
-                                          columna_salida_mercado,
-                                          fila_salida_mercado,
-                                          puestos_clint[0])) {
+        if (salida_mercado_transitable && !existe_camino_desde_coordenada(
+                                              mercado,
+                                              columna_salida_mercado,
+                                              fila_salida_mercado,
+                                              puestos[0])) {
             resultado.agregar_error(
-                "No existe un camino transitable entre la salida al pueblo y el puesto de Clint.",
-                2);
-        }
-        if (!puestos_pierre.empty() && !existe_camino_desde_coordenada(
-                                           mercado,
-                                           columna_salida_mercado,
-                                           fila_salida_mercado,
-                                           puestos_pierre[0])) {
-            resultado.agregar_error(
-                "No existe un camino transitable entre la salida al pueblo y el puesto de Pierre.",
-                2);
-        }
-        if (!puestos_robin.empty() && !existe_camino_desde_coordenada(
-                                          mercado,
-                                          columna_salida_mercado,
-                                          fila_salida_mercado,
-                                          puestos_robin[0])) {
-            resultado.agregar_error(
-                "No existe un camino transitable entre la salida al pueblo y el puesto de Robin.",
+                std::string("No existe un camino transitable entre la salida al pueblo y el "
+                            "puesto de ") +
+                    requerido.nombre + ".",
                 2);
         }
     }
 
-    // 4. Validar Cavernas / Mazmorras (exactamente 10 niveles)
+    // 4. Validar Cavernas / Mazmorras
+    size_t cantidad_esperada_niveles = DefinicionDeMundo::ids_sectores_mazmorra().size();
     size_t cantidad_de_niveles = mundo.obtener_cantidad_de_niveles_mazmorra();
-    if (cantidad_de_niveles != 10) {
+    if (cantidad_de_niveles != cantidad_esperada_niveles) {
         resultado.agregar_error(
-            "La caverna debe tener exactamente 10 niveles (actualmente tiene " +
-            std::to_string(cantidad_de_niveles) + ").");
+            "La caverna debe tener exactamente " + std::to_string(cantidad_esperada_niveles) +
+            " niveles (actualmente tiene " + std::to_string(cantidad_de_niveles) + ").");
     }
 
     size_t indice_nivel = 0;
     while (indice_nivel < cantidad_de_niveles) {
         int indice_sector_nivel = 3 + static_cast<int>(indice_nivel);
-        MapaEditable nivel = mundo.obtener_nivel_mazmorra(indice_nivel);
+        const MapaEditable& nivel = mundo.obtener_nivel_mazmorra(indice_nivel);
         std::vector<EntidadDelMapa> escaleras =
             nivel.listar_entidades_por_tipo(TipoEntidad::ESCALERA_NIVEL);
         if (escaleras.empty()) {

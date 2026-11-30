@@ -17,7 +17,7 @@ public:
     Ventana(const Ventana&) = delete;
     Ventana& operator=(const Ventana&) = delete;
 
-    SDL_Window* ptr();
+    SDL_Window* ptr() const;
 
     int ancho() const;
     int alto() const;

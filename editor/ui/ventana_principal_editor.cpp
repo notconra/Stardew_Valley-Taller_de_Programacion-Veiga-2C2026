@@ -1,14 +1,17 @@
 #include "ventana_principal_editor.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QComboBox>
 #include <QDialog>
+#include <QDir>
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
+#include <QLayout>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -16,15 +19,27 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QShortcut>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QString>
 #include <QToolBar>
+#include <QVBoxLayout>
+#include <algorithm>
+#include <cstddef>
+#include <deque>
+#include <exception>
+#include <filesystem>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "capa_del_mapa.h"
 #include "cargador_de_mundo_tmx.h"
+#include "catalogo_de_estampas.h"
+#include "catalogo_de_terrenos.h"
 #include "definicion_de_mundo.h"
+#include "entidad_del_mapa.h"
 #include "exportador_de_mundo_tmx.h"
 #include "propiedad_de_casilla.h"
 #include "tipo_herramienta_editor.h"
@@ -34,6 +49,10 @@ static constexpr int DURACION_MENSAJE_ESTADO_MS = 2000;
 static constexpr int MARGEN_ANCHO_PANEL_PX = 16;
 static constexpr size_t MAXIMO_HISTORIAL_DESHACER = 20;
 static constexpr int TAMANO_CASILLA_BASE_ZOOM_PX = 28;
+static constexpr int INDICE_SECTOR_GRANJA = 0;
+static constexpr int INDICE_SECTOR_PUEBLO = 1;
+static constexpr int INDICE_SECTOR_MERCADO = 2;
+static constexpr int INDICE_PRIMER_NIVEL_MAZMORRA = 3;
 
 VentanaPrincipalEditor::VentanaPrincipalEditor(QWidget* padre)
     : QMainWindow(padre),
@@ -67,6 +86,36 @@ VentanaPrincipalEditor::VentanaPrincipalEditor(QWidget* padre)
 
     actualizar_sector_en_pantalla();
     ejecutar_validacion();
+}
+
+VentanaPrincipalEditor::~VentanaPrincipalEditor() {
+    if (lienzo != nullptr) {
+        lienzo->establecer_mapa(nullptr, SectorActual::GRANJA);
+    }
+}
+
+SectorActual VentanaPrincipalEditor::sector_desde_indice(int indice) {
+    if (indice == INDICE_SECTOR_GRANJA) {
+        return SectorActual::GRANJA;
+    }
+    if (indice == INDICE_SECTOR_PUEBLO) {
+        return SectorActual::PUEBLO;
+    }
+    if (indice == INDICE_SECTOR_MERCADO) {
+        return SectorActual::MERCADO;
+    }
+    return SectorActual::CAVERNA;
+}
+
+bool VentanaPrincipalEditor::es_nombre_carpeta_mundo_valido(const std::string& nombre) {
+    if (nombre.empty() || nombre == "." || nombre == "..") {
+        return false;
+    }
+    if (nombre.find('/') != std::string::npos || nombre.find('\\') != std::string::npos) {
+        return false;
+    }
+    std::filesystem::path ruta(nombre);
+    return !ruta.is_absolute() && ruta.filename().string() == nombre;
 }
 
 void VentanaPrincipalEditor::inicializar_interfaz() {
@@ -171,10 +220,9 @@ void VentanaPrincipalEditor::inicializar_barra_de_herramientas() {
     combo_sectores->addItem("Granja");
     combo_sectores->addItem("Pueblo");
     combo_sectores->addItem("Mercado");
-    int nivel = 1;
-    while (nivel <= 10) {
+    size_t cantidad_niveles = mundo_actual.obtener_cantidad_de_niveles_mazmorra();
+    for (size_t nivel = 1; nivel <= cantidad_niveles; ++nivel) {
         combo_sectores->addItem(QString("Caverna - Nivel %1").arg(nivel));
-        nivel++;
     }
     connect(
         combo_sectores,
@@ -305,11 +353,11 @@ void VentanaPrincipalEditor::conectar_senales() {
         &PanelDeValidacion::eliminar_solicitado,
         lienzo,
         &LienzoDeEdicion::eliminar_entidad_seleccionada);
-    connect(
-        panel_validacion,
-        &PanelDeValidacion::sector_solicitado,
-        combo_sectores,
-        &QComboBox::setCurrentIndex);
+    connect(panel_validacion, &PanelDeValidacion::sector_solicitado, this, [this](int indice) {
+        if (indice >= 0 && indice < combo_sectores->count()) {
+            combo_sectores->setCurrentIndex(indice);
+        }
+    });
 
     QShortcut* atajo_rotar = new QShortcut(QKeySequence(Qt::Key_R), this);
     connect(atajo_rotar, &QShortcut::activated, lienzo, &LienzoDeEdicion::rotar_elemento_actual);
@@ -326,34 +374,25 @@ void VentanaPrincipalEditor::conectar_senales() {
         &PaletaDeHerramientas::sincronizar_rotacion_tile);
 }
 
-void VentanaPrincipalEditor::actualizar_sector_en_pantalla() {
-    int indice = combo_sectores->currentIndex();
-    if (indice == 0) {
-        lienzo->establecer_mapa(
-            &mundo_actual.obtener_sector_granja_modificable(),
-            SectorActual::GRANJA);
-        paleta->actualizar_sector(SectorActual::GRANJA);
-        panel_validacion->actualizar_sector(SectorActual::GRANJA);
-    } else if (indice == 1) {
-        lienzo->establecer_mapa(
-            &mundo_actual.obtener_sector_pueblo_modificable(),
-            SectorActual::PUEBLO);
-        paleta->actualizar_sector(SectorActual::PUEBLO);
-        panel_validacion->actualizar_sector(SectorActual::PUEBLO);
-    } else if (indice == 2) {
-        lienzo->establecer_mapa(
-            &mundo_actual.obtener_sector_mercado_modificable(),
-            SectorActual::MERCADO);
-        paleta->actualizar_sector(SectorActual::MERCADO);
-        panel_validacion->actualizar_sector(SectorActual::MERCADO);
-    } else if (indice >= 3) {
-        size_t indice_mazmorra = static_cast<size_t>(indice - 3);
-        lienzo->establecer_mapa(
-            &mundo_actual.obtener_nivel_mazmorra_modificable(indice_mazmorra),
-            SectorActual::CAVERNA);
-        paleta->actualizar_sector(SectorActual::CAVERNA);
-        panel_validacion->actualizar_sector(SectorActual::CAVERNA);
+void VentanaPrincipalEditor::refrescar_mapa_en_lienzo() {
+    MapaEditable* mapa = obtener_mapa_activo();
+    if (mapa == nullptr) {
+        return;
     }
+    SectorActual sector = sector_desde_indice(combo_sectores->currentIndex());
+    lienzo->establecer_mapa(mapa, sector);
+    actualizar_etiqueta_dimensiones();
+}
+
+void VentanaPrincipalEditor::actualizar_sector_en_pantalla() {
+    MapaEditable* mapa = obtener_mapa_activo();
+    if (mapa == nullptr) {
+        return;
+    }
+    SectorActual sector = sector_desde_indice(combo_sectores->currentIndex());
+    lienzo->establecer_mapa(mapa, sector);
+    paleta->actualizar_sector(sector);
+    panel_validacion->actualizar_sector(sector);
     actualizar_etiqueta_dimensiones();
     ajustar_ancho_paneles();
 }
@@ -383,7 +422,10 @@ void VentanaPrincipalEditor::nuevo_mundo() {
     hay_cambios_sin_guardar = false;
     limpiar_historial();
     actualizar_etiqueta_nombre_mundo();
-    combo_sectores->setCurrentIndex(0);
+    {
+        QSignalBlocker bloqueador(combo_sectores);
+        combo_sectores->setCurrentIndex(INDICE_SECTOR_GRANJA);
+    }
     actualizar_sector_en_pantalla();
     ejecutar_validacion();
     statusBar()->showMessage("Nuevo mundo creado.", 3000);
@@ -393,7 +435,13 @@ void VentanaPrincipalEditor::abrir_mundo() {
     if (!confirmar_descartar_cambios_si_es_necesario()) {
         return;
     }
-    std::filesystem::create_directories("mundos");
+    try {
+        std::filesystem::create_directories("mundos");
+    } catch (const std::exception& error) {
+        QMessageBox::critical(this, "Error al Cargar Mundo", QString::fromStdString(error.what()));
+        return;
+    }
+
     QString directorio_mundos = QDir::current().absoluteFilePath("mundos");
     QString ruta_directorio = QFileDialog::getExistingDirectory(
         this,
@@ -408,16 +456,39 @@ void VentanaPrincipalEditor::abrir_mundo() {
             hay_cambios_sin_guardar = false;
             limpiar_historial();
             actualizar_etiqueta_nombre_mundo();
-            combo_sectores->setCurrentIndex(0);
+            {
+                QSignalBlocker bloqueador(combo_sectores);
+                combo_sectores->setCurrentIndex(INDICE_SECTOR_GRANJA);
+            }
             actualizar_sector_en_pantalla();
             ejecutar_validacion();
             statusBar()->showMessage("Mundo TMX cargado exitosamente.", 3000);
-        } catch (const std::runtime_error& error) {
+        } catch (const std::exception& error) {
             QMessageBox::critical(
                 this,
                 "Error al Cargar Mundo",
                 QString::fromStdString(error.what()));
         }
+    }
+}
+
+bool VentanaPrincipalEditor::guardar_en_ruta(
+    const std::string& ruta_destino, const std::string& nombre_mundo) {
+    std::string nombre_anterior = mundo_actual.obtener_nombre();
+    mundo_actual.establecer_nombre(nombre_mundo);
+    try {
+        ExportadorDeMundoTMX::exportar_mundo_completo(ruta_destino, mundo_actual);
+        ruta_archivo_actual = ruta_destino;
+        hay_cambios_sin_guardar = false;
+        actualizar_etiqueta_nombre_mundo();
+        statusBar()->showMessage(
+            QString("Mundo guardado en %1").arg(QString::fromStdString(ruta_archivo_actual)),
+            4000);
+        return true;
+    } catch (const std::exception& error) {
+        mundo_actual.establecer_nombre(nombre_anterior);
+        QMessageBox::critical(this, "Error al Guardar Mundo", QString::fromStdString(error.what()));
+        return false;
     }
 }
 
@@ -429,23 +500,20 @@ void VentanaPrincipalEditor::guardar_mundo() {
         guardar_mundo_como();
         return;
     }
-    try {
-        ExportadorDeMundoTMX::exportar_mundo_completo(ruta_archivo_actual, mundo_actual);
-        hay_cambios_sin_guardar = false;
-        actualizar_etiqueta_nombre_mundo();
-        statusBar()->showMessage(
-            QString("Mundo guardado en %1").arg(QString::fromStdString(ruta_archivo_actual)),
-            4000);
-    } catch (const std::runtime_error& error) {
-        QMessageBox::critical(this, "Error al Guardar Mundo", QString::fromStdString(error.what()));
-    }
+    guardar_en_ruta(ruta_archivo_actual, mundo_actual.obtener_nombre());
 }
 
 void VentanaPrincipalEditor::guardar_mundo_como() {
     if (!validar_antes_de_guardar()) {
         return;
     }
-    std::filesystem::create_directories("mundos");
+    try {
+        std::filesystem::create_directories("mundos");
+    } catch (const std::exception& error) {
+        QMessageBox::critical(this, "Error al Guardar Mundo", QString::fromStdString(error.what()));
+        return;
+    }
+
     QString nombre_sugerido = QString::fromStdString(mundo_actual.obtener_nombre());
     QInputDialog dialogo(this);
     dialogo.setWindowTitle("Guardar Mundo TMX");
@@ -454,14 +522,18 @@ void VentanaPrincipalEditor::guardar_mundo_como() {
     dialogo.setOkButtonText("Aceptar");
     dialogo.setCancelButtonText("Cancelar");
 
-    if (dialogo.exec() == QDialog::Accepted && !dialogo.textValue().trimmed().isEmpty()) {
+    if (dialogo.exec() == QDialog::Accepted) {
         std::string nombre_carpeta_limpio = dialogo.textValue().trimmed().toStdString();
+        if (!es_nombre_carpeta_mundo_valido(nombre_carpeta_limpio)) {
+            QMessageBox::warning(
+                this,
+                "Nombre Inválido",
+                "Ingresá un nombre de carpeta válido sin '/', '\\' ni '..'.");
+            return;
+        }
         std::filesystem::path ruta_destino =
             std::filesystem::path("mundos") / nombre_carpeta_limpio;
-        ruta_archivo_actual = ruta_destino.string();
-        mundo_actual.establecer_nombre(nombre_carpeta_limpio);
-        actualizar_etiqueta_nombre_mundo();
-        guardar_mundo();
+        guardar_en_ruta(ruta_destino.string(), nombre_carpeta_limpio);
     }
 }
 
@@ -480,9 +552,9 @@ void VentanaPrincipalEditor::marcar_cambios_sin_guardar() {
 
 void VentanaPrincipalEditor::registrar_estado_en_historial() {
     if (historial_deshacer.size() >= MAXIMO_HISTORIAL_DESHACER) {
-        historial_deshacer.erase(historial_deshacer.begin());
+        historial_deshacer.pop_front();
     }
-    historial_deshacer.push_back(estado_actual_respaldo);
+    historial_deshacer.push_back(std::move(estado_actual_respaldo));
     historial_rehacer.clear();
     estado_actual_respaldo = mundo_actual;
     actualizar_acciones_historial();
@@ -508,12 +580,12 @@ void VentanaPrincipalEditor::deshacer() {
     if (historial_deshacer.empty()) {
         return;
     }
-    historial_rehacer.push_back(mundo_actual);
-    mundo_actual = historial_deshacer.back();
+    historial_rehacer.push_back(std::move(mundo_actual));
+    mundo_actual = std::move(historial_deshacer.back());
     historial_deshacer.pop_back();
     estado_actual_respaldo = mundo_actual;
     marcar_cambios_sin_guardar();
-    actualizar_sector_en_pantalla();
+    refrescar_mapa_en_lienzo();
     ejecutar_validacion();
     actualizar_acciones_historial();
     statusBar()->showMessage("Acción deshecha.", DURACION_MENSAJE_ESTADO_MS);
@@ -523,12 +595,12 @@ void VentanaPrincipalEditor::rehacer() {
     if (historial_rehacer.empty()) {
         return;
     }
-    historial_deshacer.push_back(mundo_actual);
-    mundo_actual = historial_rehacer.back();
+    historial_deshacer.push_back(std::move(mundo_actual));
+    mundo_actual = std::move(historial_rehacer.back());
     historial_rehacer.pop_back();
     estado_actual_respaldo = mundo_actual;
     marcar_cambios_sin_guardar();
-    actualizar_sector_en_pantalla();
+    refrescar_mapa_en_lienzo();
     ejecutar_validacion();
     actualizar_acciones_historial();
     statusBar()->showMessage("Acción rehecha.", DURACION_MENSAJE_ESTADO_MS);
@@ -617,18 +689,20 @@ void VentanaPrincipalEditor::ejecutar_validacion() {
 
 MapaEditable* VentanaPrincipalEditor::obtener_mapa_activo() {
     int indice = combo_sectores->currentIndex();
-    if (indice == 0) {
+    if (indice == INDICE_SECTOR_GRANJA) {
         return &mundo_actual.obtener_sector_granja_modificable();
     }
-    if (indice == 1) {
+    if (indice == INDICE_SECTOR_PUEBLO) {
         return &mundo_actual.obtener_sector_pueblo_modificable();
     }
-    if (indice == 2) {
+    if (indice == INDICE_SECTOR_MERCADO) {
         return &mundo_actual.obtener_sector_mercado_modificable();
     }
-    if (indice >= 3) {
-        size_t indice_mazmorra = static_cast<size_t>(indice - 3);
-        return &mundo_actual.obtener_nivel_mazmorra_modificable(indice_mazmorra);
+    if (indice >= INDICE_PRIMER_NIVEL_MAZMORRA) {
+        size_t indice_mazmorra = static_cast<size_t>(indice - INDICE_PRIMER_NIVEL_MAZMORRA);
+        if (indice_mazmorra < mundo_actual.obtener_cantidad_de_niveles_mazmorra()) {
+            return &mundo_actual.obtener_nivel_mazmorra_modificable(indice_mazmorra);
+        }
     }
     return nullptr;
 }
@@ -651,8 +725,9 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
     int columnas_actuales = mapa_actual_sector->obtener_cantidad_de_columnas();
     int filas_actuales = mapa_actual_sector->obtener_cantidad_de_filas();
     int indice_sector = combo_sectores->currentIndex();
-    bool es_sector_granja = (indice_sector == 0);
-    bool es_sector_mercado = (indice_sector == 2);
+    bool es_sector_granja = (indice_sector == INDICE_SECTOR_GRANJA);
+    bool es_sector_pueblo = (indice_sector == INDICE_SECTOR_PUEBLO);
+    bool es_sector_mercado = (indice_sector == INDICE_SECTOR_MERCADO);
 
     QDialog dialogo(this);
     dialogo.setWindowTitle("Redimensionar Terreno del Sector");
@@ -671,51 +746,71 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
     int alto_util_actual = filas_actuales;
     int minimo_columnas = 10;
     int minimo_filas = 10;
-
     if (es_sector_granja) {
         ancho_util_actual = columnas_actuales - (MapaEditable::ANCHO_VALLA_OESTE_CASILLAS +
                                                  MapaEditable::ANCHO_VALLA_ESTE_CASILLAS);
         alto_util_actual = filas_actuales - (MapaEditable::ALTO_VALLA_NORTE_CASILLAS +
                                              MapaEditable::ALTO_VALLA_SUR_CASILLAS);
-        if (ancho_util_actual < MapaEditable::MINIMO_ANCHO_UTIL_GRANJA) {
-            ancho_util_actual = MapaEditable::MINIMO_ANCHO_UTIL_GRANJA;
-        }
-        if (alto_util_actual < MapaEditable::MINIMO_ALTO_UTIL_GRANJA) {
-            alto_util_actual = MapaEditable::MINIMO_ALTO_UTIL_GRANJA;
-        }
-
+        ancho_util_actual = std::max(ancho_util_actual, MapaEditable::MINIMO_ANCHO_UTIL_GRANJA);
+        alto_util_actual = std::max(alto_util_actual, MapaEditable::MINIMO_ALTO_UTIL_GRANJA);
         minimo_columnas = MapaEditable::MINIMO_ANCHO_UTIL_GRANJA;
         minimo_filas = MapaEditable::MINIMO_ALTO_UTIL_GRANJA;
-
-        int columna_maxima_ocupada = mapa_actual_sector->obtener_columna_maxima_ocupada();
-        int fila_maxima_ocupada = mapa_actual_sector->obtener_fila_maxima_ocupada();
-        if (columna_maxima_ocupada > minimo_columnas) {
-            minimo_columnas = columna_maxima_ocupada;
-        }
-        if (fila_maxima_ocupada > minimo_filas) {
-            minimo_filas = fila_maxima_ocupada;
-        }
     } else if (es_sector_mercado) {
         minimo_columnas = MapaEditable::MINIMO_COLUMNAS_MERCADO;
         minimo_filas = MapaEditable::MINIMO_FILAS_MERCADO;
+    }
 
-        int columna_maxima_ocupada = mapa_actual_sector->obtener_columna_maxima_ocupada();
-        int fila_maxima_ocupada = mapa_actual_sector->obtener_fila_maxima_ocupada();
-        if (columna_maxima_ocupada > minimo_columnas) {
-            minimo_columnas = columna_maxima_ocupada;
-        }
-        if (fila_maxima_ocupada > minimo_filas) {
-            minimo_filas = fila_maxima_ocupada;
+    const std::vector<EntidadDelMapa>& entidades = mapa_actual_sector->listar_todas_las_entidades();
+    for (const EntidadDelMapa& entidad : entidades) {
+        int col = 0;
+        int fil = 0;
+        int ancho = 0;
+        int alto = 0;
+        entidad.consultar_origen(col, fil);
+        entidad.consultar_dimensiones(ancho, alto);
+
+        bool es_borde_este = MapaEditable::es_transicion_de_borde(entidad.obtener_tipo()) &&
+                             col == columnas_actuales - 1 && ancho == 1;
+        bool es_borde_sur = MapaEditable::es_transicion_de_borde(entidad.obtener_tipo()) &&
+                            fil == filas_actuales - 1 && alto == 1;
+        int col_fin = col + ancho;
+        int fila_fin = fil + alto;
+
+        if (es_sector_granja) {
+            if (!es_borde_este) {
+                minimo_columnas =
+                    std::max(minimo_columnas, col_fin - MapaEditable::ANCHO_VALLA_OESTE_CASILLAS);
+            }
+            if (!es_borde_sur) {
+                minimo_filas =
+                    std::max(minimo_filas, fila_fin - MapaEditable::ALTO_VALLA_NORTE_CASILLAS);
+            }
+        } else if (es_sector_pueblo) {
+            if (!es_borde_este) {
+                minimo_columnas = std::max(minimo_columnas, col_fin + 1);
+            }
+            if (!es_borde_sur) {
+                minimo_filas = std::max(minimo_filas, fila_fin + 2);
+            }
+        } else if (es_sector_mercado) {
+            minimo_columnas = std::max(minimo_columnas, col_fin + 1);
+            minimo_filas = std::max(minimo_filas, fila_fin + 1);
+        } else {
+            minimo_columnas = std::max(minimo_columnas, col_fin);
+            minimo_filas = std::max(minimo_filas, fila_fin);
         }
     }
 
+    int maximo_columnas = std::max(minimo_columnas, es_sector_granja ? 78 : 80);
+    int maximo_filas = std::max(minimo_filas, es_sector_granja ? 77 : 80);
+
     QSpinBox* spin_columnas = new QSpinBox(&dialogo);
-    spin_columnas->setRange(minimo_columnas, es_sector_granja ? 78 : 80);
-    spin_columnas->setValue(ancho_util_actual);
+    spin_columnas->setRange(minimo_columnas, maximo_columnas);
+    spin_columnas->setValue(std::clamp(ancho_util_actual, minimo_columnas, maximo_columnas));
 
     QSpinBox* spin_filas = new QSpinBox(&dialogo);
-    spin_filas->setRange(minimo_filas, es_sector_granja ? 77 : 80);
-    spin_filas->setValue(alto_util_actual);
+    spin_filas->setRange(minimo_filas, maximo_filas);
+    spin_filas->setValue(std::clamp(alto_util_actual, minimo_filas, maximo_filas));
 
     QHBoxLayout* layout_tamano = new QHBoxLayout();
     layout_tamano->addWidget(spin_columnas);
@@ -730,18 +825,22 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
         auto actualizar_etiqueta_total = [spin_columnas, spin_filas, etiqueta_total]() {
             int ancho_util = spin_columnas->value();
             int alto_util = spin_filas->value();
-            int total_columnas = ancho_util + (MapaEditable::ANCHO_VALLA_OESTE_CASILLAS +
-                                               MapaEditable::ANCHO_VALLA_ESTE_CASILLAS);
-            int total_filas = alto_util + (MapaEditable::ALTO_VALLA_NORTE_CASILLAS +
-                                           MapaEditable::ALTO_VALLA_SUR_CASILLAS);
+            int columnas_vallas =
+                MapaEditable::ANCHO_VALLA_OESTE_CASILLAS + MapaEditable::ANCHO_VALLA_ESTE_CASILLAS;
+            int total_columnas = ancho_util + columnas_vallas;
+            int total_filas = alto_util + MapaEditable::ALTO_VALLA_NORTE_CASILLAS +
+                              MapaEditable::ALTO_VALLA_SUR_CASILLAS;
             etiqueta_total->setText(
-                QString(
-                    "<div style='background-color: #2D3139; padding: 8px; border-radius: 4px;'>"
-                    "<b>Tamaño total con vallas perimetrales:</b> %1 x %2<br>"
-                    "<small style='color: #88C0D0;'>(+2 columnas para vallas laterales este/oeste, "
-                    "+2 filas para valla norte, +1 fila para base de valla sur)</small></div>")
+                QString("<div style='background-color: #2D3139; padding: 8px; border-radius: 4px;'>"
+                        "<b>Tamaño total con vallas perimetrales:</b> %1 x %2<br>"
+                        "<small style='color: #88C0D0;'>(+%3 columnas para vallas laterales "
+                        "este/oeste, +%4 filas para valla norte, +%5 fila para base de valla "
+                        "sur)</small></div>")
                     .arg(total_columnas)
-                    .arg(total_filas));
+                    .arg(total_filas)
+                    .arg(columnas_vallas)
+                    .arg(MapaEditable::ALTO_VALLA_NORTE_CASILLAS)
+                    .arg(MapaEditable::ALTO_VALLA_SUR_CASILLAS));
         };
         connect(
             spin_columnas,
@@ -797,16 +896,16 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
                                       PropiedadDeCasilla::DECORABLE |
                                       PropiedadDeCasilla::ADMITE_HIERBA;
 
-                // Limpiar vallas y pasto perimetral viejo en este y sur antes de redimensionar
                 int columna_este_vieja = columnas_actuales - 1;
-                int fila_limpiar = 0;
-                while (fila_limpiar < filas_actuales) {
-                    if (mapa_actual_sector
-                            ->obtener_casilla_en_capa(
-                                TipoCapa::SUELO,
-                                columna_este_vieja,
-                                fila_limpiar)
-                            .obtener_id_tile() == CatalogoDeEstampas::TILE_PASTO_PERIMETRAL) {
+                for (int fila_limpiar = 0; fila_limpiar < filas_actuales; ++fila_limpiar) {
+                    uint32_t tile_suelo = mapa_actual_sector
+                                              ->obtener_casilla_en_capa(
+                                                  TipoCapa::SUELO,
+                                                  columna_este_vieja,
+                                                  fila_limpiar)
+                                              .obtener_id_tile();
+                    if (tile_suelo == CatalogoDeEstampas::TILE_PASTO_PERIMETRAL ||
+                        tile_suelo == CatalogoDeEstampas::TILE_PASTO_OSCURO_PERIMETRAL) {
                         mapa_actual_sector->pintar_en_capa(
                             TipoCapa::SUELO,
                             columna_este_vieja,
@@ -822,18 +921,21 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
                         TipoCapa::FRENTE,
                         columna_este_vieja,
                         fila_limpiar);
-                    fila_limpiar++;
                 }
 
-                int columna_limpiar = 0;
-                while (columna_limpiar < columnas_actuales) {
-                    int fila_sur_base_vieja = filas_actuales - 1;
-                    if (mapa_actual_sector
-                            ->obtener_casilla_en_capa(
-                                TipoCapa::SUELO,
-                                columna_limpiar,
-                                fila_sur_base_vieja)
-                            .obtener_id_tile() == CatalogoDeEstampas::TILE_PASTO_PERIMETRAL) {
+                int fila_sur_base_vieja = filas_actuales - 1;
+                int fila_sur_frente_vieja = filas_actuales - 2;
+                for (int columna_limpiar = 0; columna_limpiar < columnas_actuales;
+                     ++columna_limpiar) {
+                    uint32_t tile_suelo = mapa_actual_sector
+                                              ->obtener_casilla_en_capa(
+                                                  TipoCapa::SUELO,
+                                                  columna_limpiar,
+                                                  fila_sur_base_vieja)
+                                              .obtener_id_tile();
+                    if (tile_suelo == CatalogoDeEstampas::TILE_PASTO_PERIMETRAL ||
+                        tile_suelo == CatalogoDeEstampas::TILE_PASTO_OSCURO_PERIMETRAL ||
+                        tile_suelo == CatalogoDeEstampas::TILE_BORDE_SUR_TIERRA_GRANJA) {
                         mapa_actual_sector->pintar_en_capa(
                             TipoCapa::SUELO,
                             columna_limpiar,
@@ -849,19 +951,49 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
                         TipoCapa::FRENTE,
                         columna_limpiar,
                         fila_sur_base_vieja);
-
-                    int fila_sur_frente_vieja = filas_actuales - 2;
                     mapa_actual_sector->borrar_en_capa(
                         TipoCapa::FRENTE,
                         columna_limpiar,
                         fila_sur_frente_vieja);
-                    columna_limpiar++;
+                }
+            } else if (es_sector_pueblo) {
+                identificador_tile_relleno =
+                    CatalogoDeTerrenos::obtener_tile_base(SectorActual::PUEBLO);
+                propiedades_relleno = PropiedadDeCasilla::DECORABLE;
+
+                int columna_este_vieja = columnas_actuales - 1;
+                for (int fila_limpiar = 0; fila_limpiar < filas_actuales; ++fila_limpiar) {
+                    mapa_actual_sector->borrar_en_capa(
+                        TipoCapa::ESTRUCTURAS,
+                        columna_este_vieja,
+                        fila_limpiar);
+                    mapa_actual_sector->borrar_en_capa(
+                        TipoCapa::FRENTE,
+                        columna_este_vieja,
+                        fila_limpiar);
+                }
+                int fila_sur_base_vieja = filas_actuales - 1;
+                int fila_sur_frente_vieja = filas_actuales - 2;
+                for (int columna_limpiar = 0; columna_limpiar < columnas_actuales;
+                     ++columna_limpiar) {
+                    mapa_actual_sector->borrar_en_capa(
+                        TipoCapa::ESTRUCTURAS,
+                        columna_limpiar,
+                        fila_sur_base_vieja);
+                    mapa_actual_sector->borrar_en_capa(
+                        TipoCapa::FRENTE,
+                        columna_limpiar,
+                        fila_sur_base_vieja);
+                    mapa_actual_sector->borrar_en_capa(
+                        TipoCapa::FRENTE,
+                        columna_limpiar,
+                        fila_sur_frente_vieja);
                 }
             } else if (es_sector_mercado) {
                 identificador_tile_relleno =
                     CatalogoDeTerrenos::obtener_tile_base(SectorActual::MERCADO);
                 propiedades_relleno = PropiedadDeCasilla::DECORABLE;
-            } else if (indice_sector >= 3) {
+            } else {
                 propiedades_relleno = PropiedadDeCasilla::BLOQUEA;
             }
 
@@ -873,7 +1005,7 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
 
             if (es_sector_granja) {
                 mapa_actual_sector->generar_muro_perimetral_granja();
-            } else if (indice_sector == 1) {
+            } else if (es_sector_pueblo) {
                 mapa_actual_sector->generar_muro_perimetral_pueblo();
             } else if (es_sector_mercado) {
                 mapa_actual_sector->reconstruir_perimetro_mercado();
@@ -900,28 +1032,28 @@ void VentanaPrincipalEditor::generar_muro_perimetral_granja() {
     if (mapa_actual_sector == nullptr) {
         return;
     }
-    if (indice_sector == 0) {
+    if (indice_sector == INDICE_SECTOR_GRANJA) {
         mapa_actual_sector->generar_muro_perimetral_granja();
         lienzo->update();
         marcar_cambios_sin_guardar();
         registrar_estado_en_historial();
         ejecutar_validacion();
         statusBar()->showMessage("Perímetro de muros de troncos generado con éxito.", 3000);
-    } else if (indice_sector == 1) {
+    } else if (indice_sector == INDICE_SECTOR_PUEBLO) {
         mapa_actual_sector->generar_muro_perimetral_pueblo();
         lienzo->update();
         marcar_cambios_sin_guardar();
         registrar_estado_en_historial();
         ejecutar_validacion();
         statusBar()->showMessage("Perímetro de vallas urbanas generado con éxito.", 3000);
-    } else if (indice_sector == 2) {
+    } else if (indice_sector == INDICE_SECTOR_MERCADO) {
         mapa_actual_sector->reconstruir_perimetro_mercado();
         lienzo->update();
         marcar_cambios_sin_guardar();
         registrar_estado_en_historial();
         ejecutar_validacion();
         statusBar()->showMessage("Perímetro del mercado restaurado con éxito.", 3000);
-    } else if (indice_sector >= 3) {
+    } else if (indice_sector >= INDICE_PRIMER_NIVEL_MAZMORRA) {
         mapa_actual_sector->generar_muros_caverna();
         lienzo->actualizar_tamano_del_lienzo();
         lienzo->update();

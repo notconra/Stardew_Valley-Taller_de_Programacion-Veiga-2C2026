@@ -2,13 +2,14 @@
 #define VALIDADOR_DE_MUNDO_H
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "definicion_de_mundo.h"
 
 struct ErrorValidacion {
     std::string mensaje;
-    int indice_sector;
+    int indice_sector = -1;
 };
 
 struct ResultadoValidacion {
@@ -43,6 +44,9 @@ private:
     static bool calcular_casilla_llegada_borde(
         const MapaEditable& mapa, const EntidadDelMapa& transicion, int& columna_llegada,
         int& fila_llegada);
+    static bool existe_camino_desde_semillas(
+        const MapaEditable& mapa, const std::vector<std::pair<int, int>>& semillas,
+        const EntidadDelMapa& destino);
     static bool existe_camino_transitable(
         const MapaEditable& mapa, const EntidadDelMapa& origen, const EntidadDelMapa& destino);
     static bool existe_camino_desde_coordenada(

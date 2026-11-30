@@ -11,23 +11,23 @@
 struct DefinicionTilesetTMX {
     std::string nombre;
     std::string ruta_imagen;
-    uint32_t primer_identificador_global;
-    int ancho_tile;
-    int alto_tile;
-    int cantidad_de_columnas;
-    int cantidad_de_tiles;
-    int ancho_imagen;
-    int alto_imagen;
+    uint32_t primer_identificador_global = 0;
+    int ancho_tile = 0;
+    int alto_tile = 0;
+    int cantidad_de_columnas = 0;
+    int cantidad_de_tiles = 0;
+    int ancho_imagen = 0;
+    int alto_imagen = 0;
     std::map<int, std::map<std::string, std::string>> propiedades_de_tiles;
 };
 
 struct ObjetoMapaTMX {
     std::string nombre;
     std::string tipo;
-    int posicion_x;
-    int posicion_y;
-    int ancho;
-    int alto;
+    int posicion_x = 0;
+    int posicion_y = 0;
+    int ancho = 0;
+    int alto = 0;
     std::map<std::string, std::string> propiedades;
 };
 
@@ -43,13 +43,14 @@ private:
     std::map<std::string, std::vector<uint32_t>> capas_de_tiles;
     std::map<std::string, std::vector<ObjetoMapaTMX>> capas_de_objetos;
 
+    std::string escapar_xml(const std::string& texto) const;
+
 public:
     EscritorTMX(
         int columnas, int filas, int ancho_casilla_pixeles = 16, int alto_casilla_pixeles = 16);
 
     void agregar_tileset(const DefinicionTilesetTMX& tileset);
-    void definir_capa_de_tiles(
-        const std::string& nombre_capa, const std::vector<uint32_t>& casillas);
+    void definir_capa_de_tiles(const std::string& nombre_capa, std::vector<uint32_t> casillas);
     void agregar_objeto(const std::string& nombre_capa_objetos, const ObjetoMapaTMX& objeto);
 
     // "llegada" es opcional: el lugar con nombre del mapa destino adonde lleva (ver llegadas.h).

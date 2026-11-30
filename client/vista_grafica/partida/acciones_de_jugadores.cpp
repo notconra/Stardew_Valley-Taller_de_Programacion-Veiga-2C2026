@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <map>
 #include <utility>
 
 namespace {
@@ -32,7 +33,7 @@ bool AccionesDeJugadores::puede_empezar() const {
     return !haciendo_accion;
 }
 
-void AccionesDeJugadores::empezar(TipoItem en_mano, ModoUso modo, EfectosDeSonido* efectos) {
+void AccionesDeJugadores::empezar(TipoItem en_mano, ModoUso modo, EfectosDeSonido& efectos) {
     if (en_mano == TipoItem::PICO || en_mano == TipoItem::PALA || en_mano == TipoItem::ESPADA ||
         en_mano == TipoItem::REGADERA) {
         haciendo_accion = true;
@@ -40,13 +41,13 @@ void AccionesDeJugadores::empezar(TipoItem en_mano, ModoUso modo, EfectosDeSonid
     }
     if (en_mano == TipoItem::PICO && modo == ModoUso::PRINCIPAL) {
         pico_pendiente_desde_ms = SDL_GetTicks() | 1;
-    } else if (efectos != nullptr) {
-        efectos->reproducir_uso(en_mano);
+    } else {
+        efectos.reproducir_uso(en_mano);
     }
 }
 
 void AccionesDeJugadores::seguir_a_los_otros(
-    const EstadoJuego& mundo, uint32_t id_propio, EfectosDeSonido* efectos) {
+    const EstadoJuego& mundo, uint32_t id_propio, EfectosDeSonido& efectos) {
     const uint32_t ahora = SDL_GetTicks();
     std::map<uint32_t, DeOtro> siguientes;
     for (const EstadoJugador& otro : mundo.jugadores) {
@@ -64,8 +65,8 @@ void AccionesDeJugadores::seguir_a_los_otros(
                 accion.item = otro.item_en_mano;
                 if (accion.item == TipoItem::PICO) {
                     accion.sonido_pendiente_desde_ms = ahora | 1;
-                } else if (efectos != nullptr && se_escucha(mundo, id_propio, otro)) {
-                    efectos->reproducir_uso(accion.item);
+                } else if (se_escucha(mundo, id_propio, otro)) {
+                    efectos.reproducir_uso(accion.item);
                 }
             }
         }
@@ -106,14 +107,12 @@ void AccionesDeJugadores::actualizar(
     }
 }
 
-void AccionesDeJugadores::confirmar_golpe_de_pico(EfectosDeSonido* efectos) {
+void AccionesDeJugadores::confirmar_golpe_de_pico(EfectosDeSonido& efectos) {
     if (pico_pendiente_desde_ms == 0) {
         return;
     }
     pico_pendiente_desde_ms = 0;
-    if (efectos != nullptr) {
-        efectos->reproducir_pico_golpe();
-    }
+    efectos.reproducir_pico_golpe();
 }
 
 void AccionesDeJugadores::descartar_pico_pendiente() {

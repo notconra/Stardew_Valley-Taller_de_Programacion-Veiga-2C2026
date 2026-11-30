@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="1" height="4" tilewidth="16" tileheight="16" infinite="0">
+ <tileset firstgid="1" name="spring_town" tilewidth="16" tileheight="16" tilecount="2304" columns="32">
+  <image source="../Maps/spring_town.png" width="512" height="1152"/>
+ </tileset>
+ <layer name="Buildings" width="1" height="4">
+  <data encoding="csv">
+0,
+0,
+0,
+1004
+  </data>
+ </layer>
+ <layer name="Front" width="1" height="4">
+  <data encoding="csv">
+908,
+940,
+972,
+0
+  </data>
+ </layer>
+</map>

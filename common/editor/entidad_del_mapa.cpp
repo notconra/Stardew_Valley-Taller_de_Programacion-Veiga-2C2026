@@ -1,5 +1,7 @@
 #include "entidad_del_mapa.h"
 
+#include <stdexcept>
+
 EntidadDelMapa::EntidadDelMapa(
     uint32_t identificador_entidad, TipoEntidad tipo, int columna, int fila, int ancho, int alto,
     Direccion orientacion)
@@ -13,6 +15,9 @@ EntidadDelMapa::EntidadDelMapa(
       fila_de_atencion(0),
       tiene_casilla_de_atencion(false),
       orientacion_de_entidad(orientacion) {
+    if (ancho <= 0 || alto <= 0) {
+        throw std::invalid_argument("Las dimensiones de la entidad deben ser positivas.");
+    }
 }
 
 uint32_t EntidadDelMapa::obtener_identificador() const {
@@ -32,14 +37,19 @@ void EntidadDelMapa::establecer_orientacion(Direccion nueva_orientacion) {
 }
 
 void EntidadDelMapa::rotar_orientacion() {
-    if (orientacion_de_entidad == Direccion::ABAJO) {
-        orientacion_de_entidad = Direccion::DERECHA;
-    } else if (orientacion_de_entidad == Direccion::DERECHA) {
-        orientacion_de_entidad = Direccion::ARRIBA;
-    } else if (orientacion_de_entidad == Direccion::ARRIBA) {
-        orientacion_de_entidad = Direccion::IZQUIERDA;
-    } else {
-        orientacion_de_entidad = Direccion::ABAJO;
+    switch (orientacion_de_entidad) {
+        case Direccion::ABAJO:
+            orientacion_de_entidad = Direccion::DERECHA;
+            break;
+        case Direccion::DERECHA:
+            orientacion_de_entidad = Direccion::ARRIBA;
+            break;
+        case Direccion::ARRIBA:
+            orientacion_de_entidad = Direccion::IZQUIERDA;
+            break;
+        case Direccion::IZQUIERDA:
+            orientacion_de_entidad = Direccion::ABAJO;
+            break;
     }
 }
 
@@ -72,6 +82,9 @@ void EntidadDelMapa::trasladar_a(int nueva_columna, int nueva_fila) {
 }
 
 void EntidadDelMapa::redimensionar(int nuevo_ancho, int nuevo_alto) {
+    if (nuevo_ancho <= 0 || nuevo_alto <= 0) {
+        return;
+    }
     ancho_en_casillas = nuevo_ancho;
     alto_en_casillas = nuevo_alto;
 }
@@ -80,10 +93,6 @@ void EntidadDelMapa::configurar_punto_de_atencion(int columna, int fila) {
     columna_de_atencion = columna;
     fila_de_atencion = fila;
     tiene_casilla_de_atencion = true;
-}
-
-void EntidadDelMapa::remover_punto_de_atencion() {
-    tiene_casilla_de_atencion = false;
 }
 
 bool EntidadDelMapa::ocupa_casilla(int columna, int fila) const {

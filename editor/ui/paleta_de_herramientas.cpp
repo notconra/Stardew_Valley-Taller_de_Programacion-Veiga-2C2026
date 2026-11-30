@@ -1,5 +1,6 @@
 #include "paleta_de_herramientas.h"
 
+#include <QAbstractButton>
 #include <QButtonGroup>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -10,6 +11,7 @@
 #include <QString>
 #include <QVBoxLayout>
 #include <QVariant>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -25,6 +27,9 @@ static constexpr int ESPACIADO_LAYOUT_PX = 8;
 static constexpr int ESPACIADO_MODOS_PX = 4;
 static constexpr int ESPACIADO_TILES_PX = 4;
 static constexpr int ESPACIADO_ESTAMPAS_PX = 4;
+static constexpr uint32_t FIRST_GID_WALLS_AND_FLOORS = 4353;
+static constexpr int COLUMNAS_WALLS_AND_FLOORS = 16;
+static constexpr int TAMANO_TILE_WALLS_AND_FLOORS_PX = 16;
 
 PaletaDeHerramientas::PaletaDeHerramientas(QWidget* padre)
     : QWidget(padre),
@@ -40,8 +45,8 @@ PaletaDeHerramientas::PaletaDeHerramientas(QWidget* padre)
       layout_estampas(nullptr),
       botones_estampas(),
       boton_muro_perimetral(nullptr),
-      pixmap_tileset(QString::fromStdString(
-          CatalogoDeTerrenos::obtener_tileset_sector(SectorActual::GRANJA).ruta_imagen)),
+      sector_actual(SectorActual::GRANJA),
+      pixmap_tileset(),
       datos_tileset(CatalogoDeTerrenos::obtener_tileset_sector(SectorActual::GRANJA)),
       estampa_recto_activa(TipoEstampa::CAMINO_RECTO_HORIZONTAL),
       estampa_union_t_activa(TipoEstampa::CAMINO_UNION_T_NORTE),
@@ -120,6 +125,29 @@ QPushButton* PaletaDeHerramientas::crear_boton_modo(const QString& texto, ModoEd
     return boton;
 }
 
+QIcon PaletaDeHerramientas::crear_icono_tile(
+    const QPixmap& pixmap_origen, uint32_t id_tile, uint32_t primer_gid, int columnas,
+    int ancho_tile, int alto_tile) const {
+    if (pixmap_origen.isNull() || columnas <= 0 || ancho_tile <= 0 || alto_tile <= 0 ||
+        id_tile < primer_gid) {
+        return QIcon();
+    }
+    uint32_t indice_local = id_tile - primer_gid;
+    int columna_sprite = static_cast<int>(indice_local % static_cast<uint32_t>(columnas));
+    int fila_sprite = static_cast<int>(indice_local / static_cast<uint32_t>(columnas));
+    int x = columna_sprite * ancho_tile;
+    int y = fila_sprite * alto_tile;
+    if (x + ancho_tile > pixmap_origen.width() || y + alto_tile > pixmap_origen.height()) {
+        return QIcon();
+    }
+    QPixmap sprite_recortado = pixmap_origen.copy(x, y, ancho_tile, alto_tile);
+    return QIcon(sprite_recortado.scaled(
+        TAMANO_ICONO_TILE_PX,
+        TAMANO_ICONO_TILE_PX,
+        Qt::KeepAspectRatio,
+        Qt::FastTransformation));
+}
+
 void PaletaDeHerramientas::desmarcar_grupo(QButtonGroup* grupo) {
     if (grupo == nullptr) {
         return;
@@ -146,7 +174,8 @@ void PaletaDeHerramientas::limpiar_botones_de_tiles() {
         QPushButton* boton = botones_tiles[indice];
         grupo_tiles->removeButton(boton);
         layout_tiles->removeWidget(boton);
-        delete boton;
+        boton->hide();
+        boton->deleteLater();
         indice++;
     }
     botones_tiles.clear();
@@ -158,7 +187,8 @@ void PaletaDeHerramientas::limpiar_botones_de_estampas() {
         QPushButton* boton = botones_estampas[indice];
         grupo_estampas->removeButton(boton);
         layout_estampas->removeWidget(boton);
-        delete boton;
+        boton->hide();
+        boton->deleteLater();
         indice++;
     }
     botones_estampas.clear();
@@ -168,8 +198,12 @@ void PaletaDeHerramientas::actualizar_sector(SectorActual sector) {
     limpiar_botones_de_tiles();
     limpiar_botones_de_estampas();
 
-    datos_tileset = CatalogoDeTerrenos::obtener_tileset_sector(sector);
-    pixmap_tileset.load(QString::fromStdString(datos_tileset.ruta_imagen));
+    if (pixmap_tileset.isNull() || sector != sector_actual) {
+        datos_tileset = CatalogoDeTerrenos::obtener_tileset_sector(sector);
+        pixmap_tileset.load(QString::fromStdString(datos_tileset.ruta_imagen));
+    }
+    sector_actual = sector;
+
     estampa_recto_activa = TipoEstampa::CAMINO_RECTO_HORIZONTAL;
     estampa_union_t_activa = TipoEstampa::CAMINO_UNION_T_NORTE;
     estampa_esquina_activa = TipoEstampa::CAMINO_ESQUINA_NOROESTE;
@@ -189,28 +223,26 @@ void PaletaDeHerramientas::actualizar_sector(SectorActual sector) {
     }
 
     // 1. Cargar tiles de superficie
-    auto& catalogo_tiles = CatalogoDeTerrenos::obtener_catalogo_por_sector(sector);
+    const auto& catalogo_tiles = CatalogoDeTerrenos::obtener_catalogo_por_sector(sector);
 
     size_t indice_tile = 0;
     while (indice_tile < catalogo_tiles.size()) {
-        auto& definicion = catalogo_tiles[indice_tile];
-        QPixmap sprite_recortado;
-        if (definicion.identificador_tile_global >= 4353 && !pixmap_paredes_suelos.isNull()) {
-            uint32_t indice_local = definicion.identificador_tile_global - 4353;
-            int columna_sprite = static_cast<int>(indice_local % 16);
-            int fila_sprite = static_cast<int>(indice_local / 16);
-            sprite_recortado =
-                pixmap_paredes_suelos.copy(columna_sprite * 16, fila_sprite * 16, 16, 16);
+        const auto& definicion = catalogo_tiles[indice_tile];
+        QIcon icono_tile;
+        if (definicion.identificador_tile_global >= FIRST_GID_WALLS_AND_FLOORS) {
+            icono_tile = crear_icono_tile(
+                pixmap_paredes_suelos,
+                definicion.identificador_tile_global,
+                FIRST_GID_WALLS_AND_FLOORS,
+                COLUMNAS_WALLS_AND_FLOORS,
+                TAMANO_TILE_WALLS_AND_FLOORS_PX,
+                TAMANO_TILE_WALLS_AND_FLOORS_PX);
         } else {
-            uint32_t indice_local =
-                definicion.identificador_tile_global - datos_tileset.primer_identificador_global;
-            int columna_sprite = static_cast<int>(
-                indice_local % static_cast<uint32_t>(datos_tileset.cantidad_de_columnas));
-            int fila_sprite = static_cast<int>(
-                indice_local / static_cast<uint32_t>(datos_tileset.cantidad_de_columnas));
-            sprite_recortado = pixmap_tileset.copy(
-                columna_sprite * datos_tileset.ancho_tile,
-                fila_sprite * datos_tileset.alto_tile,
+            icono_tile = crear_icono_tile(
+                pixmap_tileset,
+                definicion.identificador_tile_global,
+                datos_tileset.primer_identificador_global,
+                datos_tileset.cantidad_de_columnas,
                 datos_tileset.ancho_tile,
                 datos_tileset.alto_tile);
         }
@@ -220,12 +252,10 @@ void PaletaDeHerramientas::actualizar_sector(SectorActual sector) {
         boton->setCheckable(true);
         boton->setProperty("rol", QStringLiteral("tile"));
         boton->setToolTip(QString::fromStdString(definicion.nombre));
-        boton->setIcon(QIcon(sprite_recortado.scaled(
-            TAMANO_ICONO_TILE_PX,
-            TAMANO_ICONO_TILE_PX,
-            Qt::KeepAspectRatio,
-            Qt::FastTransformation)));
-        boton->setIconSize(QSize(TAMANO_ICONO_TILE_PX, TAMANO_ICONO_TILE_PX));
+        if (!icono_tile.isNull()) {
+            boton->setIcon(icono_tile);
+            boton->setIconSize(QSize(TAMANO_ICONO_TILE_PX, TAMANO_ICONO_TILE_PX));
+        }
 
         grupo_tiles->addButton(boton, static_cast<int>(indice_tile));
 
@@ -267,16 +297,9 @@ void PaletaDeHerramientas::actualizar_sector(SectorActual sector) {
     }
 
     // 2. Cargar estampas y bloques
-    std::vector<DefinicionEstampa> lista_estampas =
+    const std::vector<DefinicionEstampa>& lista_estampas =
         CatalogoDeEstampas::listar_estampas_por_sector(sector);
 
-    caja_estampas->setVisible(
-        !lista_estampas.empty() || sector == SectorActual::GRANJA ||
-        sector == SectorActual::PUEBLO || sector == SectorActual::MERCADO ||
-        sector == SectorActual::CAVERNA);
-    boton_muro_perimetral->setVisible(
-        sector == SectorActual::GRANJA || sector == SectorActual::PUEBLO ||
-        sector == SectorActual::MERCADO || sector == SectorActual::CAVERNA);
     if (sector == SectorActual::MERCADO) {
         boton_muro_perimetral->setText("Restaurar Paredes Perimetrales");
     } else if (sector == SectorActual::CAVERNA) {
@@ -289,7 +312,7 @@ void PaletaDeHerramientas::actualizar_sector(SectorActual sector) {
 
     size_t indice_estampa = 0;
     while (indice_estampa < lista_estampas.size()) {
-        auto& estampa = lista_estampas[indice_estampa];
+        const auto& estampa = lista_estampas[indice_estampa];
         TipoEstampa tipo = estampa.tipo;
         QPushButton* boton_estampa =
             new QPushButton(QString::fromStdString(estampa.nombre), caja_estampas);
@@ -432,29 +455,20 @@ void PaletaDeHerramientas::sincronizar_rotacion_estampa(TipoEstampa estampa) {
 }
 
 void PaletaDeHerramientas::sincronizar_rotacion_tile(uint32_t id_tile) {
+    if (sector_actual != SectorActual::PUEBLO) {
+        return;
+    }
+
+    QPushButton* boton_objetivo = nullptr;
+    QString tooltip;
+
     if (id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_BORDE_NORTE ||
         id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_BORDE_ESTE ||
         id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_BORDE_SUR ||
         id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_BORDE_OESTE) {
         id_tile_borde_activo = id_tile;
         if (botones_tiles.size() >= 3) {
-            QPushButton* boton_borde = botones_tiles[2];
-            boton_borde->setChecked(true);
-            uint32_t indice_local = id_tile - datos_tileset.primer_identificador_global;
-            int columna_sprite = static_cast<int>(
-                indice_local % static_cast<uint32_t>(datos_tileset.cantidad_de_columnas));
-            int fila_sprite = static_cast<int>(
-                indice_local / static_cast<uint32_t>(datos_tileset.cantidad_de_columnas));
-            QPixmap sprite_recortado = pixmap_tileset.copy(
-                columna_sprite * datos_tileset.ancho_tile,
-                fila_sprite * datos_tileset.alto_tile,
-                datos_tileset.ancho_tile,
-                datos_tileset.alto_tile);
-            boton_borde->setIcon(QIcon(sprite_recortado.scaled(
-                TAMANO_ICONO_TILE_PX,
-                TAMANO_ICONO_TILE_PX,
-                Qt::KeepAspectRatio,
-                Qt::FastTransformation)));
+            boton_objetivo = botones_tiles[2];
             QString direccion_borde = "Norte";
             if (id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_BORDE_ESTE) {
                 direccion_borde = "Este";
@@ -463,7 +477,7 @@ void PaletaDeHerramientas::sincronizar_rotacion_tile(uint32_t id_tile) {
             } else if (id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_BORDE_OESTE) {
                 direccion_borde = "Oeste";
             }
-            boton_borde->setToolTip("Borde de Camino (" + direccion_borde + ") [R]");
+            tooltip = "Borde de Camino (" + direccion_borde + ") [R]";
         }
     } else if (
         id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_ESQUINA_EXTERIOR_NOROESTE ||
@@ -472,23 +486,7 @@ void PaletaDeHerramientas::sincronizar_rotacion_tile(uint32_t id_tile) {
         id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_ESQUINA_EXTERIOR_SUDOESTE) {
         id_tile_esquina_exterior_activa = id_tile;
         if (botones_tiles.size() >= 4) {
-            QPushButton* boton_esquina = botones_tiles[3];
-            boton_esquina->setChecked(true);
-            uint32_t indice_local = id_tile - datos_tileset.primer_identificador_global;
-            int columna_sprite = static_cast<int>(
-                indice_local % static_cast<uint32_t>(datos_tileset.cantidad_de_columnas));
-            int fila_sprite = static_cast<int>(
-                indice_local / static_cast<uint32_t>(datos_tileset.cantidad_de_columnas));
-            QPixmap sprite_recortado = pixmap_tileset.copy(
-                columna_sprite * datos_tileset.ancho_tile,
-                fila_sprite * datos_tileset.alto_tile,
-                datos_tileset.ancho_tile,
-                datos_tileset.alto_tile);
-            boton_esquina->setIcon(QIcon(sprite_recortado.scaled(
-                TAMANO_ICONO_TILE_PX,
-                TAMANO_ICONO_TILE_PX,
-                Qt::KeepAspectRatio,
-                Qt::FastTransformation)));
+            boton_objetivo = botones_tiles[3];
             QString orientacion = "Noroeste";
             if (id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_ESQUINA_EXTERIOR_NORESTE) {
                 orientacion = "Noreste";
@@ -498,7 +496,7 @@ void PaletaDeHerramientas::sincronizar_rotacion_tile(uint32_t id_tile) {
                 id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_ESQUINA_EXTERIOR_SUDOESTE) {
                 orientacion = "Sudoeste";
             }
-            boton_esquina->setToolTip("Esquina Exterior (" + orientacion + ") [R]");
+            tooltip = "Esquina Exterior (" + orientacion + ") [R]";
         }
     } else if (
         id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_NOROESTE ||
@@ -507,23 +505,7 @@ void PaletaDeHerramientas::sincronizar_rotacion_tile(uint32_t id_tile) {
         id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_SUDOESTE) {
         id_tile_esquina_interior_activa = id_tile;
         if (botones_tiles.size() >= 5) {
-            QPushButton* boton_interior = botones_tiles[4];
-            boton_interior->setChecked(true);
-            uint32_t indice_local = id_tile - datos_tileset.primer_identificador_global;
-            int columna_sprite = static_cast<int>(
-                indice_local % static_cast<uint32_t>(datos_tileset.cantidad_de_columnas));
-            int fila_sprite = static_cast<int>(
-                indice_local / static_cast<uint32_t>(datos_tileset.cantidad_de_columnas));
-            QPixmap sprite_recortado = pixmap_tileset.copy(
-                columna_sprite * datos_tileset.ancho_tile,
-                fila_sprite * datos_tileset.alto_tile,
-                datos_tileset.ancho_tile,
-                datos_tileset.alto_tile);
-            boton_interior->setIcon(QIcon(sprite_recortado.scaled(
-                TAMANO_ICONO_TILE_PX,
-                TAMANO_ICONO_TILE_PX,
-                Qt::KeepAspectRatio,
-                Qt::FastTransformation)));
+            boton_objetivo = botones_tiles[4];
             QString orientacion = "Noroeste";
             if (id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_NORESTE) {
                 orientacion = "Noreste";
@@ -533,7 +515,24 @@ void PaletaDeHerramientas::sincronizar_rotacion_tile(uint32_t id_tile) {
                 id_tile == CatalogoDeEstampas::TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_SUDOESTE) {
                 orientacion = "Sudoeste";
             }
-            boton_interior->setToolTip("Esquina Interior (" + orientacion + ") [R]");
+            tooltip = "Esquina Interior (" + orientacion + ") [R]";
         }
     }
+
+    if (boton_objetivo == nullptr) {
+        return;
+    }
+
+    boton_objetivo->setChecked(true);
+    QIcon icono = crear_icono_tile(
+        pixmap_tileset,
+        id_tile,
+        datos_tileset.primer_identificador_global,
+        datos_tileset.cantidad_de_columnas,
+        datos_tileset.ancho_tile,
+        datos_tileset.alto_tile);
+    if (!icono.isNull()) {
+        boton_objetivo->setIcon(icono);
+    }
+    boton_objetivo->setToolTip(tooltip);
 }

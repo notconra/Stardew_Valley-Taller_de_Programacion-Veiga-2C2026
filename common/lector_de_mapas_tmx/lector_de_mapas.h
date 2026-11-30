@@ -10,7 +10,7 @@
 #include "externo/tinyxml2/tinyxml2.h"
 
 // Los bits altos de un id de tile guardan si está espejado o rotado. El id real es el resto.
-#define MASCARA_GID 0x1FFFFFFF
+constexpr std::uint32_t MASCARA_GID = 0x1FFFFFFF;
 
 // Tamaño del mapa en cantidad de casillas y tamaño de cada casilla en píxeles.
 struct TamanioMapa {
@@ -117,32 +117,29 @@ public:
 class LectorDeMapasTMX {
 private:
     std::string ruta_archivo;
-
-    // Carga el archivo en "documento" y devuelve su nodo raíz <map>. Si falla la lectura o no
-    // hay <map>, imprime un error y devuelve nullptr. Las tres funciones públicas arrancan así.
-    tinyxml2::XMLElement* abrir_mapa(tinyxml2::XMLDocument& documento) const;
+    tinyxml2::XMLDocument documento;
+    const tinyxml2::XMLElement* nodo_mapa;
 
     // Lee todos los objetos de la capa de objetos con ese nombre.
     // Es lo único que conoce la estructura XML de una capa de objetos.
-    std::vector<ObjetoTMX> leer_objetos(
-        tinyxml2::XMLElement* nodo_mapa, const std::string& nombre_capa) const;
+    std::vector<ObjetoTMX> leer_objetos(const std::string& nombre_capa) const;
 
     // Tiled puede guardar decimales en x, y, width y height. Se redondea para abajo.
-    int leer_entero_de_objeto(tinyxml2::XMLElement* nodo, const char* atributo) const;
+    int leer_entero_de_objeto(const tinyxml2::XMLElement* nodo, const char* atributo) const;
 
 public:
+    // Abre y parsea el archivo TMX. Lanza std::runtime_error si no se puede leer o no tiene <map>.
     explicit LectorDeMapasTMX(const std::string& ruta);
 
-    // Devuelve el tamaño del mapa. Si falla la lectura, devuelve ambos valores en 0.
+    LectorDeMapasTMX(const LectorDeMapasTMX&) = delete;
+    LectorDeMapasTMX& operator=(const LectorDeMapasTMX&) = delete;
+
+    // Devuelve el tamaño del mapa. Lanza std::runtime_error si faltan atributos o no son > 0.
     TamanioMapa leer_tamanio() const;
 
     // Devuelve los identificadores de las casillas de la capa, fila por fila.
-    // Si falla la lectura o no existe la capa, devuelve un vector vacío.
+    // Si no existe la capa, devuelve un vector vacío.
     std::vector<int> cargar_capa(const std::string& nombre_capa) const;
-
-    // Devuelve todos los objetos de la capa de objetos indicada.
-    // Si no existe la capa o falla la lectura, devuelve un vector vacío.
-    std::vector<ObjetoTMX> cargar_objetos(const std::string& nombre_capa) const;
 
     std::vector<std::uint32_t> cargar_capa_con_flags(const std::string& nombre_capa) const;
 

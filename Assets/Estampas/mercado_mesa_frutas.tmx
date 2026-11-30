@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="5" height="3" tilewidth="16" tileheight="16" infinite="0">
+ <tileset firstgid="1" name="townInterior" tilewidth="16" tileheight="16" tilecount="2176" columns="32">
+  <image source="../Maps/townInterior.png" width="512" height="1088"/>
+ </tileset>
+ <layer name="Buildings" width="5" height="3">
+  <data encoding="csv">
+0,0,0,0,0,
+1903,1904,1905,1906,1907,
+1935,1936,1937,1938,1939
+  </data>
+ </layer>
+ <layer name="Front" width="5" height="3">
+  <data encoding="csv">
+1871,1872,1873,1874,1875,
+0,0,0,0,0,
+0,0,0,0,0
+  </data>
+ </layer>
+</map>

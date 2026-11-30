@@ -28,6 +28,9 @@ public:
 
     static RecursosUI& instancia();
 
+    RecursosUI(const RecursosUI&) = delete;
+    RecursosUI& operator=(const RecursosUI&) = delete;
+
     QPixmap icono_dado() const;
     QPixmap boton_ok() const;
     QPixmap boton_cancelar() const;

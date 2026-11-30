@@ -1,23 +1,22 @@
 #include "cuadricula.h"
 
+#include <stdexcept>
+#include <utility>
 #include <vector>
 
 Cuadricula::Cuadricula(int columnas, int filas, const CasillaDelMapa& casilla_por_defecto)
-    : cantidad_de_columnas(columnas),
-      cantidad_de_filas(filas),
-      casillas(columnas * filas, casilla_por_defecto) {
+    : cantidad_de_columnas(columnas), cantidad_de_filas(filas) {
+    if (columnas <= 0 || filas <= 0) {
+        throw std::invalid_argument("Las dimensiones de la cuadricula deben ser positivas.");
+    }
+    casillas.assign(
+        static_cast<size_t>(columnas) * static_cast<size_t>(filas),
+        casilla_por_defecto);
 }
 
 size_t Cuadricula::calcular_indice(int columna, int fila) const {
-    return static_cast<size_t>(fila * cantidad_de_columnas + columna);
-}
-
-int Cuadricula::obtener_cantidad_de_columnas() const {
-    return cantidad_de_columnas;
-}
-
-int Cuadricula::obtener_cantidad_de_filas() const {
-    return cantidad_de_filas;
+    return static_cast<size_t>(fila) * static_cast<size_t>(cantidad_de_columnas) +
+           static_cast<size_t>(columna);
 }
 
 bool Cuadricula::esta_dentro(int columna, int fila) const {
@@ -32,42 +31,10 @@ CasillaDelMapa Cuadricula::obtener_casilla(int columna, int fila) const {
     return casillas[calcular_indice(columna, fila)];
 }
 
-CasillaDelMapa& Cuadricula::obtener_casilla_modificable(int columna, int fila) {
-    return casillas[calcular_indice(columna, fila)];
-}
-
 void Cuadricula::establecer_casilla(int columna, int fila, const CasillaDelMapa& casilla) {
     if (esta_dentro(columna, fila)) {
         casillas[calcular_indice(columna, fila)] = casilla;
     }
-}
-
-void Cuadricula::pintar_zona(
-    int columna_inicio, int fila_inicio, int ancho, int alto, const CasillaDelMapa& casilla) {
-    int fila_actual = fila_inicio;
-    while (fila_actual < fila_inicio + alto) {
-        int columna_actual = columna_inicio;
-        while (columna_actual < columna_inicio + ancho) {
-            if (esta_dentro(columna_actual, fila_actual)) {
-                establecer_casilla(columna_actual, fila_actual, casilla);
-            }
-            columna_actual++;
-        }
-        fila_actual++;
-    }
-}
-
-void Cuadricula::redimensionar(
-    int nuevas_columnas, int nuevas_filas, const CasillaDelMapa& casilla_relleno) {
-    if (nuevas_columnas <= 0 || nuevas_filas <= 0) {
-        return;
-    }
-    desplazar_y_redimensionar(
-        0,
-        0,
-        nuevas_columnas - cantidad_de_columnas,
-        nuevas_filas - cantidad_de_filas,
-        casilla_relleno);
 }
 
 void Cuadricula::desplazar_y_redimensionar(
@@ -80,7 +47,7 @@ void Cuadricula::desplazar_y_redimensionar(
     }
 
     std::vector<CasillaDelMapa> nueva_matriz(
-        static_cast<size_t>(nuevas_columnas * nuevas_filas),
+        static_cast<size_t>(nuevas_columnas) * static_cast<size_t>(nuevas_filas),
         casilla_relleno);
 
     int fila = 0;
@@ -105,7 +72,7 @@ void Cuadricula::desplazar_y_redimensionar(
 
     cantidad_de_columnas = nuevas_columnas;
     cantidad_de_filas = nuevas_filas;
-    casillas = nueva_matriz;
+    casillas = std::move(nueva_matriz);
 }
 
 std::vector<uint32_t> Cuadricula::exportar_tiles() const {

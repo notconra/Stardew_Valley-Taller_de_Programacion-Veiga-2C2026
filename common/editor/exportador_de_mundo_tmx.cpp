@@ -54,25 +54,29 @@ void ExportadorDeMundoTMX::calcular_destino_entrada_borde(
     }
     if (fila_destino < 0) {
         fila_destino = 0;
+    } else if (total_filas <= 1) {
+        fila_destino = 0;
     } else if (fila_destino >= total_filas - 1) {
         fila_destino = total_filas - 2;
     }
 }
 
-bool ExportadorDeMundoTMX::exportar_mundo_completo(
+void ExportadorDeMundoTMX::exportar_mundo_completo(
     const std::string& ruta_directorio_destino, const DefinicionDeMundo& mundo) {
+    size_t cantidad_esperada = DefinicionDeMundo::ids_sectores_mazmorra().size();
     size_t cantidad_de_niveles = mundo.obtener_cantidad_de_niveles_mazmorra();
-    if (cantidad_de_niveles != DefinicionDeMundo::ids_sectores_mazmorra().size()) {
+    if (cantidad_de_niveles != cantidad_esperada) {
         throw std::runtime_error(
-            "No se puede guardar el mundo: debe tener exactamente 10 niveles de caverna "
-            "definidos.");
+            "No se puede guardar el mundo: debe tener exactamente " +
+            std::to_string(cantidad_esperada) + " niveles de caverna definidos.");
     }
 
     const MapaEditable& granja = mundo.obtener_sector_granja();
     const MapaEditable& pueblo = mundo.obtener_sector_pueblo();
     const MapaEditable& mercado = mundo.obtener_sector_mercado();
 
-    // 1. Validar que existan las transiciones obligatorias entre sectores
+    // 1. Validar que existan las transiciones y entidades obligatorias en TODOS los sectores
+    //    antes de crear directorios o sobrescribir archivos en disco.
     std::vector<EntidadDelMapa> salidas_pueblo_en_granja =
         granja.listar_entidades_por_tipo(TipoEntidad::TRANSICION_PUEBLO);
     if (salidas_pueblo_en_granja.empty()) {
@@ -107,13 +111,31 @@ bool ExportadorDeMundoTMX::exportar_mundo_completo(
 
     int col_salida_en_caverna = 0;
     int fil_salida_en_caverna = 0;
-    obtener_coordenadas_de_entidad_requerida(
-        mundo.obtener_nivel_mazmorra(0),
-        TipoEntidad::SALIDA_CAVERNA,
-        "No se puede guardar el mundo: el nivel 1 de la caverna debe tener configurada una "
-        "salida hacia la granja.",
-        col_salida_en_caverna,
-        fil_salida_en_caverna);
+    for (size_t indice_nivel = 0; indice_nivel < cantidad_de_niveles; ++indice_nivel) {
+        const MapaEditable& nivel = mundo.obtener_nivel_mazmorra(indice_nivel);
+        int col_salida_nivel = 0;
+        int fil_salida_nivel = 0;
+        obtener_coordenadas_de_entidad_requerida(
+            nivel,
+            TipoEntidad::SALIDA_CAVERNA,
+            "No se puede guardar el mundo: el nivel " + std::to_string(indice_nivel + 1) +
+                " de la caverna debe tener configurada una salida hacia la granja.",
+            col_salida_nivel,
+            fil_salida_nivel);
+        if (indice_nivel == 0) {
+            col_salida_en_caverna = col_salida_nivel;
+            fil_salida_en_caverna = fil_salida_nivel;
+        }
+        int col_escalera_nivel = 0;
+        int fil_escalera_nivel = 0;
+        obtener_coordenadas_de_entidad_requerida(
+            nivel,
+            TipoEntidad::ESCALERA_NIVEL,
+            "No se puede guardar el mundo: el nivel " + std::to_string(indice_nivel + 1) +
+                " de la caverna debe tener una escalera hacia el siguiente nivel.",
+            col_escalera_nivel,
+            fil_escalera_nivel);
+    }
 
     // 2. Resolver destinos cruzados enlazados
     DestinosDeTransicion destinos_granja;
@@ -143,11 +165,12 @@ bool ExportadorDeMundoTMX::exportar_mundo_completo(
     destinos_caverna.fila_salida_caverna = fil_entrada_en_granja + 3;
 
     // 3. Crear directorio de destino y exportar cada sector
-    std::filesystem::create_directories(ruta_directorio_destino);
+    std::filesystem::path directorio_destino(ruta_directorio_destino);
+    std::filesystem::create_directories(directorio_destino);
 
-    std::string ruta_granja = ruta_directorio_destino + "/" + NOMBRE_ARCHIVO_GRANJA;
-    std::string ruta_pueblo = ruta_directorio_destino + "/" + NOMBRE_ARCHIVO_PUEBLO;
-    std::string ruta_mercado = ruta_directorio_destino + "/" + NOMBRE_ARCHIVO_MERCADO;
+    std::string ruta_granja = (directorio_destino / NOMBRE_ARCHIVO_GRANJA).string();
+    std::string ruta_pueblo = (directorio_destino / NOMBRE_ARCHIVO_PUEBLO).string();
+    std::string ruta_mercado = (directorio_destino / NOMBRE_ARCHIVO_MERCADO).string();
 
     ExportadorDeSectorTMX exportador_granja(SectorActual::GRANJA, granja, destinos_granja);
     ExportadorDeSectorTMX exportador_pueblo(SectorActual::PUEBLO, pueblo, destinos_pueblo);
@@ -163,36 +186,13 @@ bool ExportadorDeMundoTMX::exportar_mundo_completo(
         throw std::runtime_error("Fallo al escribir el archivo: " + ruta_mercado);
     }
 
-    size_t indice_nivel = 0;
-    while (indice_nivel < cantidad_de_niveles) {
+    for (size_t indice_nivel = 0; indice_nivel < cantidad_de_niveles; ++indice_nivel) {
         const MapaEditable& nivel = mundo.obtener_nivel_mazmorra(indice_nivel);
-        int col_salida_nivel = 0;
-        int fil_salida_nivel = 0;
-        obtener_coordenadas_de_entidad_requerida(
-            nivel,
-            TipoEntidad::SALIDA_CAVERNA,
-            "No se puede guardar el mundo: el nivel " + std::to_string(indice_nivel + 1) +
-                " de la caverna debe tener configurada una salida hacia la granja.",
-            col_salida_nivel,
-            fil_salida_nivel);
-        int col_escalera_nivel = 0;
-        int fil_escalera_nivel = 0;
-        obtener_coordenadas_de_entidad_requerida(
-            nivel,
-            TipoEntidad::ESCALERA_NIVEL,
-            "No se puede guardar el mundo: el nivel " + std::to_string(indice_nivel + 1) +
-                " de la caverna debe tener una escalera hacia el siguiente nivel.",
-            col_escalera_nivel,
-            fil_escalera_nivel);
-
         std::string ruta_caverna =
-            ruta_directorio_destino + "/" + DefinicionDeMundo::nombre_archivo_caverna(indice_nivel);
+            (directorio_destino / DefinicionDeMundo::nombre_archivo_caverna(indice_nivel)).string();
         ExportadorDeSectorTMX exportador_caverna(SectorActual::CAVERNA, nivel, destinos_caverna);
         if (!exportador_caverna.exportar_a_archivo(ruta_caverna)) {
             throw std::runtime_error("Fallo al escribir el archivo: " + ruta_caverna);
         }
-        indice_nivel++;
     }
-
-    return true;
 }
