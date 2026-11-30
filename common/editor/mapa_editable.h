@@ -84,13 +84,7 @@ public:
     bool retirar_estanque_en_casilla(
         int columna, int fila, uint32_t tile_base, uint8_t propiedades_base);
     void estampar(const DefinicionEstampa& estampa, int columna_origen, int fila_origen);
-    void generar_muro_perimetral_granja();
-    void generar_muro_perimetral_pueblo();
-    void generar_muros_caverna();
-    static bool es_tile_muro_caverna(uint32_t identificador_tile);
-    static uint32_t tile_acantilado_norte_caverna(int distancia_desde_piso, int columna);
-    void reconstruir_perimetro_mercado();
-    static bool es_tile_perimetro_mercado(uint32_t identificador_tile);
+    void regenerar_perimetro();
     void calcular_interaccion_puesto(
         int columna, int fila, Direccion orientacion, int& columna_interaccion,
         int& fila_interaccion, int& columna_atencion, int& fila_atencion) const;

@@ -8,6 +8,8 @@
 #include <vector>
 
 #include "../lector_de_mapas_tmx/lector_de_mapas.h"
+#include "perimetros/generador_perimetro_caverna.h"
+#include "perimetros/generador_perimetro_mercado.h"
 #include "tipo_entidad.h"
 
 const std::map<std::string, CargadorDeSectorTMX::InformacionEntidadTransicion>&
@@ -179,7 +181,8 @@ void CargadorDeSectorTMX::cargar_suelo_caverna(
                          id_estructura == TILE_SALIDA_CAVERNA_TRAMO_2 ||
                          id_estructura == TILE_SALIDA_CAVERNA_TRAMO_3);
                     if (valor_colision != 0 &&
-                        (id_estructura == 0 || MapaEditable::es_tile_muro_caverna(id_estructura) ||
+                        (id_estructura == 0 ||
+                         GeneradorPerimetroCaverna::es_tile_muro(id_estructura) ||
                          es_tramo_escalera_salida)) {
                         propiedades_suelo = PropiedadDeCasilla::BLOQUEA;
                     }
@@ -481,7 +484,8 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
                             uint32_t identificador_mueble = capa_buildings2[indice_casilla];
                             bool es_muro_zocalo_heredado =
                                 (fila == fila_zocalo &&
-                                 MapaEditable::es_tile_perimetro_mercado(identificador_mueble));
+                                 GeneradorPerimetroMercado::es_tile_perimetro(
+                                     identificador_mueble));
                             if (identificador_mueble > 0 && !es_muro_zocalo_heredado) {
                                 mapa.pintar_en_capa(
                                     TipoCapa::ESTRUCTURAS,
@@ -622,7 +626,7 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
                             TipoCapa::ESTRUCTURAS,
                             columna_salida,
                             fila_muro,
-                            MapaEditable::tile_acantilado_norte_caverna(distancia, columna_salida),
+                            GeneradorPerimetroCaverna::tile_muro_norte(distancia, columna_salida),
                             PropiedadDeCasilla::BLOQUEA);
                         distancia++;
                     } else {
@@ -732,7 +736,7 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
     }
 
     if (sector == SectorActual::GRANJA) {
-        mapa.generar_muro_perimetral_granja();
+        mapa.regenerar_perimetro();
     }
 
     return mapa;

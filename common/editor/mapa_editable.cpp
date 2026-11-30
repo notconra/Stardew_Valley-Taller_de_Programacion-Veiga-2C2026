@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "generador_de_perimetros.h"
+#include "perimetros/generador_de_perimetro.h"
 
 MapaEditable::MapaEditable(
     SectorActual sector_actual, int columnas_iniciales, int filas_iniciales, uint32_t id_tile_base,
@@ -175,10 +175,9 @@ uint32_t MapaEditable::ubicar_entidad(
             fila_atencion);
         entidades.back().configurar_punto_de_atencion(columna_atencion, fila_atencion);
     }
-    if (tipo == TipoEntidad::TRANSICION_PUEBLO && sector == SectorActual::GRANJA) {
-        generar_muro_perimetral_granja();
-    } else if (tipo == TipoEntidad::TRANSICION_GRANJA && sector == SectorActual::PUEBLO) {
-        generar_muro_perimetral_pueblo();
+    if ((tipo == TipoEntidad::TRANSICION_PUEBLO && sector == SectorActual::GRANJA) ||
+        (tipo == TipoEntidad::TRANSICION_GRANJA && sector == SectorActual::PUEBLO)) {
+        regenerar_perimetro();
     }
     return nuevo_identificador;
 }
@@ -421,10 +420,9 @@ bool MapaEditable::deslizar_entidad(uint32_t identificador, int nueva_columna, i
             fila_atencion);
         entidades[posicion].configurar_punto_de_atencion(columna_atencion, fila_atencion);
     }
-    if (tipo == TipoEntidad::TRANSICION_PUEBLO && sector == SectorActual::GRANJA) {
-        generar_muro_perimetral_granja();
-    } else if (tipo == TipoEntidad::TRANSICION_GRANJA && sector == SectorActual::PUEBLO) {
-        generar_muro_perimetral_pueblo();
+    if ((tipo == TipoEntidad::TRANSICION_PUEBLO && sector == SectorActual::GRANJA) ||
+        (tipo == TipoEntidad::TRANSICION_GRANJA && sector == SectorActual::PUEBLO)) {
+        regenerar_perimetro();
     }
     return true;
 }
@@ -436,10 +434,9 @@ bool MapaEditable::retirar_entidad(uint32_t identificador) {
     }
     TipoEntidad tipo = entidades[static_cast<size_t>(indice)].obtener_tipo();
     entidades.erase(entidades.begin() + indice);
-    if (tipo == TipoEntidad::TRANSICION_PUEBLO && sector == SectorActual::GRANJA) {
-        generar_muro_perimetral_granja();
-    } else if (tipo == TipoEntidad::TRANSICION_GRANJA && sector == SectorActual::PUEBLO) {
-        generar_muro_perimetral_pueblo();
+    if ((tipo == TipoEntidad::TRANSICION_PUEBLO && sector == SectorActual::GRANJA) ||
+        (tipo == TipoEntidad::TRANSICION_GRANJA && sector == SectorActual::PUEBLO)) {
+        regenerar_perimetro();
     }
     return true;
 }
@@ -994,16 +991,8 @@ int MapaEditable::obtener_fila_maxima_ocupada() const {
     return fila_maxima;
 }
 
-void MapaEditable::generar_muro_perimetral_granja() {
-    GeneradorDePerimetros::generar_muro_perimetral_granja(*this);
-}
-
-void MapaEditable::generar_muro_perimetral_pueblo() {
-    GeneradorDePerimetros::generar_muro_perimetral_pueblo(*this);
-}
-
-bool MapaEditable::es_tile_perimetro_mercado(uint32_t identificador_tile) {
-    return GeneradorDePerimetros::es_tile_perimetro_mercado(identificador_tile);
+void MapaEditable::regenerar_perimetro() {
+    GeneradorDePerimetro::generar_para_sector(*this);
 }
 
 void MapaEditable::calcular_interaccion_puesto(
@@ -1037,20 +1026,4 @@ void MapaEditable::calcular_interaccion_puesto(
         columna_atencion = columna_interaccion;
         fila_atencion = fila_interaccion;
     }
-}
-
-void MapaEditable::reconstruir_perimetro_mercado() {
-    GeneradorDePerimetros::reconstruir_perimetro_mercado(*this);
-}
-
-bool MapaEditable::es_tile_muro_caverna(uint32_t identificador_tile) {
-    return GeneradorDePerimetros::es_tile_muro_caverna(identificador_tile);
-}
-
-uint32_t MapaEditable::tile_acantilado_norte_caverna(int distancia_desde_piso, int columna) {
-    return GeneradorDePerimetros::tile_acantilado_norte_caverna(distancia_desde_piso, columna);
-}
-
-void MapaEditable::generar_muros_caverna() {
-    GeneradorDePerimetros::generar_muros_caverna(*this);
 }

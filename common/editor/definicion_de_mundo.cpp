@@ -91,7 +91,7 @@ MapaEditable DefinicionDeMundo::crear_sector_mercado_por_defecto() {
         17,
         CatalogoDeTerrenos::obtener_tile_base(SectorActual::MERCADO),
         PropiedadDeCasilla::DECORABLE);
-    mercado.reconstruir_perimetro_mercado();
+    mercado.regenerar_perimetro();
     mercado.ubicar_entidad(TipoEntidad::PUESTO_ROBIN, 3, 6, 1, 1, Direccion::ABAJO);
     mercado.ubicar_entidad(TipoEntidad::PUESTO_MARNIE, 15, 6, 1, 1, Direccion::ABAJO);
     mercado.ubicar_entidad(TipoEntidad::PUESTO_PIERRE, 2, 10, 1, 1, Direccion::DERECHA);
@@ -128,13 +128,13 @@ DefinicionDeMundo DefinicionDeMundo::crear_mundo_por_defecto(const std::string& 
     granja.ubicar_entidad(TipoEntidad::CABANIA, 6, 6, 9, 9);
     granja.ubicar_entidad(TipoEntidad::ENTRADA_CAVERNA, 20, 0, 3, 4);
     granja.ubicar_entidad(TipoEntidad::TRANSICION_PUEBLO, COLUMNAS_MAPA_GRANJA - 1, 16, 1, 2);
-    granja.generar_muro_perimetral_granja();
+    granja.regenerar_perimetro();
 
     // Configuración inicial del Pueblo (Centro Comunitario y Mercado obligatorio, sin puestos)
     pueblo.ubicar_entidad(TipoEntidad::TRANSICION_GRANJA, 0, 16, 1, 2);
     pueblo.ubicar_entidad(TipoEntidad::CENTRO_COMUNITARIO, 4, 3, 12, 10);
     pueblo.ubicar_entidad(TipoEntidad::MERCADO, 19, 3, 10, 10);
-    pueblo.generar_muro_perimetral_pueblo();
+    pueblo.regenerar_perimetro();
 
     // Configuración inicial de los 10 niveles de Mazmorra (sala central 17x17 con muros de mina)
     uint32_t tile_piso_mina = CatalogoDeTerrenos::obtener_tile_base(SectorActual::CAVERNA);
@@ -145,7 +145,7 @@ DefinicionDeMundo DefinicionDeMundo::crear_mundo_por_defecto(const std::string& 
         niveles[indice_nivel].pintar_zona(4, 5, 17, 17, tile_piso_mina, propiedades_piso_mina);
         niveles[indice_nivel].ubicar_entidad(TipoEntidad::SALIDA_CAVERNA, 6, 5, 1, 1);
         niveles[indice_nivel].ubicar_entidad(TipoEntidad::ESCALERA_NIVEL, 18, 19, 1, 1);
-        niveles[indice_nivel].generar_muros_caverna();
+        niveles[indice_nivel].regenerar_perimetro();
         indice_nivel++;
     }
 

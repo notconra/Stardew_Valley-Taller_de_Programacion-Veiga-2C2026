@@ -22,6 +22,7 @@
 #include "casilla_del_mapa.h"
 #include "entidad_del_mapa.h"
 #include "mapa_editable.h"
+#include "perimetros/generador_perimetro_caverna.h"
 #include "tipo_entidad.h"
 #include "tipo_herramienta_editor.h"
 
@@ -273,7 +274,7 @@ void RenderizadorDeLienzo::dibujar_visual_entidad(
                                                  origen_columna,
                                                  fila_objetivo)
                                              .obtener_id_tile();
-                    if (MapaEditable::es_tile_muro_caverna(tile_muro)) {
+                    if (GeneradorPerimetroCaverna::es_tile_muro(tile_muro)) {
                         altura_escalera++;
                     } else {
                         continuar_subiendo = false;

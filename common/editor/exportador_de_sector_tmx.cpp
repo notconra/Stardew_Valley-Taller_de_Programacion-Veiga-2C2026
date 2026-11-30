@@ -11,6 +11,7 @@
 #include "capa_del_mapa.h"
 #include "catalogo_de_estampas.h"
 #include "entidad_del_mapa.h"
+#include "perimetros/generador_perimetro_caverna.h"
 #include "tipo_entidad.h"
 
 // "llegada" es el lugar con nombre del mapa destino adonde lleva (vacío si no tiene), y
@@ -676,7 +677,7 @@ void ExportadorDeSectorTMX::inyectar_tiles_de_salida_caverna(
             size_t indice_objetivo =
                 static_cast<size_t>(fila_objetivo * total_columnas + origen_columna);
             if (tiles_colisiones[indice_objetivo] == 1 &&
-                MapaEditable::es_tile_muro_caverna(tiles_estructuras[indice_objetivo])) {
+                GeneradorPerimetroCaverna::es_tile_muro(tiles_estructuras[indice_objetivo])) {
                 altura_muro++;
             } else {
                 continuar_subiendo = false;

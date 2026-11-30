@@ -30,6 +30,7 @@
 #include <deque>
 #include <exception>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1003,12 +1004,8 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
                 identificador_tile_relleno,
                 propiedades_relleno);
 
-            if (es_sector_granja) {
-                mapa_actual_sector->generar_muro_perimetral_granja();
-            } else if (es_sector_pueblo) {
-                mapa_actual_sector->generar_muro_perimetral_pueblo();
-            } else if (es_sector_mercado) {
-                mapa_actual_sector->reconstruir_perimetro_mercado();
+            if (mapa_actual_sector->obtener_sector() != SectorActual::CAVERNA) {
+                mapa_actual_sector->regenerar_perimetro();
             }
 
             lienzo->actualizar_tamano_del_lienzo();
@@ -1027,40 +1024,29 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
 }
 
 void VentanaPrincipalEditor::generar_perimetro_sector_activo() {
-    int indice_sector = combo_sectores->currentIndex();
     MapaEditable* mapa_actual_sector = obtener_mapa_activo();
     if (mapa_actual_sector == nullptr) {
         return;
     }
-    if (indice_sector == INDICE_SECTOR_GRANJA) {
-        mapa_actual_sector->generar_muro_perimetral_granja();
-        lienzo->update();
-        marcar_cambios_sin_guardar();
-        registrar_estado_en_historial();
-        ejecutar_validacion();
-        statusBar()->showMessage("Perímetro de acantilados generado con éxito.", 3000);
-    } else if (indice_sector == INDICE_SECTOR_PUEBLO) {
-        mapa_actual_sector->generar_muro_perimetral_pueblo();
-        lienzo->update();
-        marcar_cambios_sin_guardar();
-        registrar_estado_en_historial();
-        ejecutar_validacion();
-        statusBar()->showMessage("Perímetro de vallas urbanas generado con éxito.", 3000);
-    } else if (indice_sector == INDICE_SECTOR_MERCADO) {
-        mapa_actual_sector->reconstruir_perimetro_mercado();
-        lienzo->update();
-        marcar_cambios_sin_guardar();
-        registrar_estado_en_historial();
-        ejecutar_validacion();
-        statusBar()->showMessage("Perímetro del mercado restaurado con éxito.", 3000);
-    } else if (indice_sector >= INDICE_PRIMER_NIVEL_MAZMORRA) {
-        mapa_actual_sector->generar_muros_caverna();
+
+    mapa_actual_sector->regenerar_perimetro();
+    if (mapa_actual_sector->obtener_sector() == SectorActual::CAVERNA) {
         lienzo->actualizar_tamano_del_lienzo();
-        lienzo->update();
         actualizar_etiqueta_dimensiones();
-        marcar_cambios_sin_guardar();
-        registrar_estado_en_historial();
-        ejecutar_validacion();
-        statusBar()->showMessage("Muros de mina generados con éxito.", 3000);
+    }
+    lienzo->update();
+    marcar_cambios_sin_guardar();
+    registrar_estado_en_historial();
+    ejecutar_validacion();
+
+    static const std::map<SectorActual, QString> MENSAJES_POR_SECTOR = {
+        {SectorActual::GRANJA, "Perímetro de acantilados generado con éxito."},
+        {SectorActual::PUEBLO, "Perímetro de vallas urbanas generado con éxito."},
+        {SectorActual::MERCADO, "Perímetro del mercado restaurado con éxito."},
+        {SectorActual::CAVERNA, "Muros de mina generados con éxito."},
+    };
+    auto iterador = MENSAJES_POR_SECTOR.find(mapa_actual_sector->obtener_sector());
+    if (iterador != MENSAJES_POR_SECTOR.end()) {
+        statusBar()->showMessage(iterador->second, 3000);
     }
 }
