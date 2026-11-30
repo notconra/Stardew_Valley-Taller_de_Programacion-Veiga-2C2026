@@ -12,6 +12,10 @@ class LienzoDeEdicion {
   mapa_modificado()
   trazo_finalizado()
 }
+class RenderizadorDeLienzo {
+  cargar_tilesets_de_sector()
+  renderizar()
+}
 class PaletaDeHerramientas {
   modo_cambiado()
   tile_seleccionado()
@@ -34,5 +38,6 @@ VentanaPrincipalEditor --> LienzoDeEdicion : conecta
 VentanaPrincipalEditor --> PaletaDeHerramientas : conecta
 VentanaPrincipalEditor --> PanelDeValidacion : conecta
 VentanaPrincipalEditor ..> ValidadorDeMundo : usa
+LienzoDeEdicion *-- RenderizadorDeLienzo : dibuja con
 LienzoDeEdicion ..> DefinicionDeMundo : edita un sector
 @enduml

@@ -6,11 +6,10 @@
 </section>
 
 <section class="page" id="tmx-lector"><h2>El lector de TMX</h2>
-<p><code>LectorDeMapasTMX</code> se construye con la ruta del archivo y ofrece una función por cada cosa que se quiere leer. Usa tinyxml2 y vive en <code>common/</code> porque se compila en el servidor y en el cliente.</p>
+<p><code>LectorDeMapasTMX</code> abre y parsea el XML una sola vez en el constructor (lanza <code>std::runtime_error</code> si falla) y ofrece una función por cada dato a leer. Usa tinyxml2 y vive en <code>common/</code> porque lo compilan el servidor, el cliente y el editor.</p>
 <table>
 <tr><th>Función</th><th>Devuelve</th></tr>
-<tr><td><code>leer_tamanio()</code>, <code>cargar_capa()</code></td><td>El tamaño del mapa y los ids de tile de una capa, fila por fila.</td></tr>
-<tr><td><code>cargar_objetos()</code></td><td>Los objetos de una capa: zona y propiedades (<code>ObjetoTMX</code>).</td></tr>
+<tr><td><code>leer_tamanio()</code>, <code>cargar_capa()</code>, <code>cargar_capa_con_flags()</code></td><td>El tamaño del mapa y los ids de tile de una capa (con o sin bits de espejado).</td></tr>
 <tr><td><code>cargar_transiciones()</code>, <code>cargar_llegadas()</code></td><td>Puertas y lugares con nombre.</td></tr>
 <tr><td><code>cargar_puestos()</code>, <code>cargar_lotes()</code>, <code>cargar_carteles()</code></td><td>Interacciones, filtradas por <code>tipo</code>.</td></tr>
 <tr><td><code>ids_con_propiedad()</code></td><td>Tiles de los tilesets con una propiedad dada.</td></tr>

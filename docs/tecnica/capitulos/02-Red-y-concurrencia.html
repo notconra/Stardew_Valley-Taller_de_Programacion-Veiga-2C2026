@@ -62,7 +62,7 @@
 
 <section class="page" id="red-handshake"><h2>Handshake e identificación</h2>
 <p>Al arrancar, el constructor de <code>Cliente</code> crea <code>ConexionConServidor</code> (conecta el socket TCP y lanza receptor y emisor) y lee su identificador local con <code>IdentidadCliente::obtener_o_crear()</code>.</p>
-<p>Ese identificador es un <code>uint32_t</code> distinto de cero guardado en <code class="ruta">cliente_id.dat</code> (4 bytes en orden nativo; si no existe se genera al azar). Es lo que permite que el servidor reconozca al jugador al retomar una partida guardada aunque se reconecte desde otro socket.</p>
+<p>Ese identificador es un <code>uint32_t</code> distinto de cero guardado en <code class="ruta">cliente_id.dat</code> (4 bytes en orden nativo; si no existe se genera al azar, y si existe pero está corrupto o vale 0 lanza <code>std::runtime_error</code>). Es lo que permite que el servidor reconozca al jugador al retomar una partida guardada aunque se reconecte desde otro socket.</p>
 <p>El primer mensaje que envía <code>Cliente::ejecutar()</code> es <code>Identificarse{id_cliente}</code> (<code>0x01</code>). En el servidor, <code class="ruta">server/estados/gestor_de_comandos.cpp</code> arranca en <code>EstadoSinIdentificar</code>: verifica que <code>id_cliente &gt; 0</code>, guarda la identidad en <code>ContextoDeCliente</code> y habilita la transición a <code>EstadoLobby</code>. Recién entonces el cliente puede listar, crear o unirse a partidas.</p>
 </section>
 

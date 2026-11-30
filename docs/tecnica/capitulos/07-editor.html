@@ -1,6 +1,6 @@
 <section class="page" id="edit-proposito"><h2>Qué es el editor</h2>
-<p>El editor es el tercer ejecutable del proyecto: una aplicación <b>Qt6 independiente</b> con la que se arman los mundos que después elige el servidor al crear una partida. Según el código revisado, no usa red ni hilos propios: todo ocurre en el ciclo de eventos de Qt.</p>
-<p><code class="ruta">editor/main.cpp</code> → <code>main()</code> crea la <code>QApplication</code>, aplica la hoja de estilos <code>estilos_editor.qss</code> (la busca en <code>editor/ui/</code> y, si no está, en <code>../editor/ui/</code>) y abre <code>VentanaPrincipalEditor</code>. Primero la muestra y a los 50 ms la maximiza con <code>QTimer::singleShot</code>.</p>
+<p>El editor es el tercer ejecutable del proyecto: una aplicación <b>Qt6 independiente</b> con la que se arman los mundos que después elige el servidor al crear una partida. No usa red ni hilos propios: todo ocurre en el ciclo de eventos de Qt.</p>
+<p><code class="ruta">editor/main.cpp</code> → <code>main()</code> crea la <code>QApplication</code>, aplica la hoja de estilos <code class="ruta">Assets/ui/estilos_editor.qss</code> y abre <code>VentanaPrincipalEditor</code> dentro de un <code>try/catch</code> que muestra un cuadro de error si falla la carga inicial.</p>
 <p>El resultado de una sesión es una <b>carpeta dentro de <code>mundos/</code></b> con los mapas TMX del mundo. El servidor la lista con <code>CatalogoDeMundos</code> y el cliente la lee desde su propia carpeta <code>mundos/</code> (capítulos 3 y 4).</p>
 </section>
 
@@ -8,7 +8,8 @@
 <table>
 <tr><th>Clase</th><th>Rol</th></tr>
 <tr><td><code>VentanaPrincipalEditor</code></td><td>Dueña del mundo y del historial. Arma menús y barras y conecta a las demás piezas.</td></tr>
-<tr><td><code>LienzoDeEdicion</code></td><td>Dibuja el sector activo y atiende el mouse según el modo.</td></tr>
+<tr><td><code>LienzoDeEdicion</code></td><td>Atiende el mouse y las ediciones según el modo activo.</td></tr>
+<tr><td><code>RenderizadorDeLienzo</code></td><td>Carga los tilesets y sprites del sector y dibuja el mapa, las entidades y las previsualizaciones.</td></tr>
 <tr><td><code>PaletaDeHerramientas</code></td><td>Panel con los modos, las superficies y las estampas del sector.</td></tr>
 <tr><td><code>PanelDeValidacion</code></td><td>Panel con las entidades del sector, el botón de eliminar y el resultado de la validación.</td></tr>
 <tr><td><code>ConfiguracionEntidadesEditor</code></td><td>Nombre y tamaño por defecto de cada <code>TipoEntidad</code>.</td></tr>
@@ -34,14 +35,14 @@
 <section class="page" id="edit-sectores"><h2>Sectores y modelo</h2>
 <p>El modelo es <code>DefinicionDeMundo mundo_actual</code>, propiedad de la ventana. Tiene tres sectores fijos (granja, pueblo y mercado) y una lista de niveles de mazmorra. Cada uno es un <code>MapaEditable</code>.</p>
 <p>El combo <code>combo_sectores</code> elige qué mapa se edita: el índice 0 es la granja, el 1 el pueblo, el 2 el mercado y del 3 en adelante los niveles de la mazmorra (índice menos 3). <code>actualizar_sector_en_pantalla()</code> entrega al lienzo un <b>puntero</b> al mapa elegido, así que el lienzo edita el modelo en el lugar, sin copias, y le pide a la paleta y al panel que recarguen sus botones con <code>actualizar_sector()</code>.</p>
-<div class="nota"><b>Perímetro:</b> el slot <code>generar_muro_perimetral_granja()</code>, a pesar del nombre, sirve para todos los sectores: según el índice genera muros de troncos en la granja, vallas en el pueblo, reconstruye el perímetro del mercado o levanta los muros de la mina.</div>
+<div class="nota"><b>Perímetro:</b> el slot <code>generar_perimetro_sector_activo()</code> sirve para todos los sectores: delega en <code>GeneradorDePerimetros</code> para generar acantilados en la granja, vallas en el pueblo, reconstruir el perímetro del mercado o levantar los muros de la mina.</div>
 </section>
 
 <section class="page" id="edit-modos"><h2>Modos y entidades</h2>
 <p>El lienzo tiene cinco modos (<code>ModoEditor</code>):</p>
 <ul>
 <li><b>TERRENO:</b> pinta casillas con la superficie elegida.</li>
-<li><b>ESTAMPAR:</b> coloca un bloque prefabricado (caminos, mostradores, estanterías, vías de caverna).</li>
+<li><b>ESTAMPAR:</b> coloca un bloque prefabricado (caminos, mostradores, estanterías, vías de caverna), cargado por <code>CatalogoDeEstampas</code> desde archivos TMX en <code>Assets/Estampas/</code>.</li>
 <li><b>COLOCAR_ENTIDAD:</b> ubica la entidad elegida en el panel.</li>
 <li><b>SELECCIONAR_MOVER:</b> selecciona una entidad y la arrastra.</li>
 <li><b>BORRAR:</b> vacía una casilla.</li>
@@ -68,9 +69,9 @@
 
 <section class="page" id="edit-guardar"><h2>Guardar y abrir mundos</h2>
 <ul>
-<li><b>Guardar:</b> <code>guardar_mundo()</code> primero llama a <code>validar_antes_de_guardar()</code>. Si el mundo es inválido, muestra los errores y no escribe nada. Si todavía no hay ruta, <code>guardar_mundo_como()</code> pide un nombre y usa <code>mundos/&lt;nombre&gt;</code>. Luego llama a <code>ExportadorDeMundoTMX::exportar_mundo_completo()</code>.</li>
+<li><b>Guardar:</b> <code>guardar_mundo()</code> primero llama a <code>validar_antes_de_guardar()</code>. Si el mundo es inválido, muestra los errores y no escribe nada. Si todavía no hay ruta, <code>guardar_mundo_como()</code> pide un nombre de carpeta válido dentro de <code>mundos/</code> y llama a <code>ExportadorDeMundoTMX::exportar_mundo_completo()</code>.</li>
 <li><b>Abrir:</b> <code>abrir_mundo()</code> deja elegir una carpeta (por defecto dentro de <code>mundos/</code>) y <code>CargadorDeMundoTMX::cargar_mundo()</code> reconstruye el <code>DefinicionDeMundo</code>. Después limpia el historial, vuelve al sector 0 y valida.</li>
-<li><b>Errores:</b> ambas operaciones lanzan <code>std::runtime_error</code>, que la ventana muestra en un cuadro de error.</li>
+<li><b>Errores:</b> ambas operaciones se ejecutan bajo <code>try/catch (const std::exception&amp;)</code> y cualquier fallo se muestra en un cuadro de error.</li>
 <li><b>Cambios sin guardar:</b> <code>nuevo_mundo()</code>, <code>abrir_mundo()</code> y <code>closeEvent()</code> preguntan antes de descartar.</li>
 </ul>
 </section>
