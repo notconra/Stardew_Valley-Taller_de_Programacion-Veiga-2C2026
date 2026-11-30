@@ -1,0 +1,43 @@
+@startuml
+class VentanaPrincipalEditor {
+  mundo_actual
+  historial_deshacer
+  conectar_senales()
+  ejecutar_validacion()
+  guardar_mundo()
+}
+class LienzoDeEdicion {
+  mapa_actual
+  modo_actual
+  mapa_modificado()
+  trazo_finalizado()
+}
+class RenderizadorDeLienzo {
+  cargar_tilesets_de_sector()
+  renderizar()
+}
+class PaletaDeHerramientas {
+  modo_cambiado()
+  tile_seleccionado()
+  estampa_seleccionada()
+}
+class PanelDeValidacion {
+  entidad_cambiada()
+  actualizar_resultado()
+}
+class DefinicionDeMundo {
+  obtener_sector_granja_modificable()
+  obtener_nivel_mazmorra_modificable()
+}
+class ValidadorDeMundo {
+  validar(mundo)
+}
+
+VentanaPrincipalEditor *-- DefinicionDeMundo : posee
+VentanaPrincipalEditor --> LienzoDeEdicion : conecta
+VentanaPrincipalEditor --> PaletaDeHerramientas : conecta
+VentanaPrincipalEditor --> PanelDeValidacion : conecta
+VentanaPrincipalEditor ..> ValidadorDeMundo : usa
+LienzoDeEdicion *-- RenderizadorDeLienzo : dibuja con
+LienzoDeEdicion ..> DefinicionDeMundo : edita un sector
+@enduml

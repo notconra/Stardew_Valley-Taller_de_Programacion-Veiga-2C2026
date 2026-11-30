@@ -1,0 +1,17 @@
+@startuml
+left to right direction
+
+rectangle "Cliente\nQt + SDL" as C
+rectangle "Servidor\nautoritativo" as S
+rectangle "Editor\nde mapas" as E
+rectangle "Assets y config\nTOML / TMX" as A
+rectangle "Mundos\nmundos/" as M
+rectangle "Partidas guardadas\n.dat / .idx" as P
+
+C <--> S : protocolo TCP
+E --> M : exporta
+M --> S : carga
+A --> S : mapas y reglas
+A --> C : sprites y mapas
+S --> P : guarda
+@enduml

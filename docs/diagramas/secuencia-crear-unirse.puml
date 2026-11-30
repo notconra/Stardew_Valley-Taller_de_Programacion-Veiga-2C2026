@@ -1,0 +1,17 @@
+@startuml
+participant "PantallaPrincipal" as UI
+participant "EstadoLobby" as Est
+participant "AdministradorDePartidas" as Adm
+participant "SesionDePartida" as Ses
+
+UI -> Est : CrearPartida / UnirsePartida
+Est -> Adm : crear() / unirse()
+Adm -> Adm : lock(mutex) -> valida Partida
+Adm -> Ses : crear_sesion() [fuera de mutex]
+Adm -> Adm : lock(mutex) -> registra sesion y conecta
+Adm -->> Est : IngresoAPartida
+Est -->> UI : EntradaExitosaAPartida
+Est -> Ses : sesion.entrar(id_jugador, cola_eventos)
+Est -> Est : transicion -> EstadoEnPartida
+UI -> UI : close() -> Cliente pasa a VistaPartida
+@enduml

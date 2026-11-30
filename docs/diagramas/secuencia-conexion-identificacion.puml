@@ -1,0 +1,19 @@
+@startuml
+participant "Cliente" as Cli
+participant "ConexionConServidor" as CnxS
+participant "ConexionConCliente" as CnxC
+participant "GestorDeComandos" as Gestor
+
+Cli -> CnxS : construir(host, puerto)
+CnxS -> CnxC : TCP connect / accept()
+activate CnxC
+Cli -> CnxS : enviar_comando(Identificarse{id})
+CnxS -> CnxC : [0x01][u32 id_cliente]
+CnxC -> Gestor : manejar_comando(Identificarse)
+Gestor -> Gestor : EstadoSinIdentificar -> EstadoLobby
+Cli -> CnxS : ejecutar_lobby() (Qt)
+Cli -> CnxS : enviar_comando(ListarPartidas)
+CnxS -> CnxC : [0x02]
+CnxC -> Gestor : manejar_comando(ListarPartidas)
+Gestor -->> CnxS : ListaPartidas
+@enduml

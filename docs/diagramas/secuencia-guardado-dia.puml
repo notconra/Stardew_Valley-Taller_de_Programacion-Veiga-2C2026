@@ -1,0 +1,17 @@
+@startuml
+participant SesionDePartida
+participant AdministradorDePartidas
+participant SerializadorPartida
+participant "Archivo .dat" as Archivo
+
+SesionDePartida -> SesionDePartida : run(): tick bajo mutex_mundo
+SesionDePartida -> SesionDePartida : tomar_dia_terminado()
+note right : suelta mutex_mundo antes de guardar
+SesionDePartida -> AdministradorDePartidas : guardar_partida()
+AdministradorDePartidas -> AdministradorDePartidas : toma su mutex
+AdministradorDePartidas -> SesionDePartida : obtener_datos_guardado()
+note right : toma mutex_mundo y copia el estado
+SesionDePartida --> AdministradorDePartidas : DatosPartidaGuardada
+AdministradorDePartidas -> SerializadorPartida : guardar_en_archivo(ruta, datos)
+SerializadorPartida -> Archivo : firma SVPT, version 11, datos
+@enduml

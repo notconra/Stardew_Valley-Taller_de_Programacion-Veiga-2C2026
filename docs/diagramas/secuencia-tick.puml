@@ -1,0 +1,19 @@
+@startuml
+participant "ReceptorDeComandos" as Rec
+participant "SesionDePartida" as Ses
+participant "Mundo" as Mun
+participant "EmisorDeEventos" as Emi
+
+Rec -> Ses : recibir(id, comando)
+Ses -> Ses : comandos.push(...)
+... inicio del tick (cada 1000/TPS ms) ...
+Ses -> Ses : lock(mutex_mundo)
+Ses -> Mun : aplicar_cambios_de_conexion()\nconectar() / desconectar()
+Ses -> Mun : procesar_comandos() -> atender()
+Ses -> Mun : actualizar()
+Mun -->> Ses : a_jugador() / a_todos()
+Ses -> Emi : cola_eventos.try_push(evento)
+Ses -> Ses : unlock(mutex_mundo)
+Ses -> Ses : guardar_si_hace_falta()
+Ses -> Ses : sleep_until(proximo_tick)
+@enduml

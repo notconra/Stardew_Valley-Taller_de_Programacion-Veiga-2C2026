@@ -1,0 +1,33 @@
+@startuml
+class Thread {
+  start()
+  join()
+  stop()
+  is_alive()
+}
+
+interface Notificador {
+  a_jugador()
+  a_todos()
+}
+
+class SesionDePartida {
+  run()
+  entrar()
+  salir()
+  recibir()
+}
+
+class Mundo
+class ChatDePartida
+
+class "Queue de comandos" as ColaComandos
+class "Queue de eventos" as ColaEventos
+
+Thread <|-- SesionDePartida
+Notificador <|.. SesionDePartida
+SesionDePartida *-- Mundo
+SesionDePartida *-- ChatDePartida
+SesionDePartida *-- ColaComandos
+SesionDePartida o-- ColaEventos : clientes
+@enduml
