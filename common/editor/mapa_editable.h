@@ -11,15 +11,9 @@
 #include "catalogo_de_estampas.h"
 #include "catalogo_de_terrenos.h"
 #include "entidad_del_mapa.h"
+#include "gestor_de_entidades.h"
+#include "gestor_de_estampas.h"
 #include "tipo_entidad.h"
-
-struct EstampaUbicada {
-    TipoEstampa tipo;
-    int columna;
-    int fila;
-    int ancho;
-    int alto;
-};
 
 class MapaEditable {
 private:
@@ -35,11 +29,9 @@ private:
     int cantidad_de_columnas;
     int cantidad_de_filas;
     std::array<CapaDelMapa, 3> capas;
-    std::vector<EntidadDelMapa> entidades;
-    uint32_t proximo_identificador_de_entidad;
-    std::vector<EstampaUbicada> estampas_ubicadas;
+    GestorDeEntidades gestor_entidades;
+    GestorDeEstampas gestor_estampas;
 
-    int buscar_indice_de_entidad(uint32_t identificador) const;
     const CapaDelMapa& obtener_capa(TipoCapa tipo) const;
     CapaDelMapa& obtener_capa_modificable(TipoCapa tipo);
     void limpiar_bordes_este_y_sur(
@@ -57,6 +49,7 @@ public:
 
     bool esta_dentro(int columna, int fila) const;
     bool casilla_es_transitable(int columna, int fila) const;
+    bool es_pasillo_puerta_mercado(int columna, int fila) const;
     CasillaDelMapa obtener_casilla_en_capa(TipoCapa tipo, int columna, int fila) const;
 
     void pintar_en_capa(
@@ -65,6 +58,7 @@ public:
     void pintar_zona(
         int columna_inicio, int fila_inicio, int ancho, int alto, uint32_t id_tile,
         uint8_t propiedades);
+
     static constexpr int ANCHO_VALLA_OESTE_CASILLAS = 1;
     static constexpr int ANCHO_VALLA_ESTE_CASILLAS = 1;
     static constexpr int ALTO_VALLA_NORTE_CASILLAS = 4;
@@ -81,21 +75,16 @@ public:
     static constexpr int MARGEN_MURO_SUR_CAVERNA = 2;
     static constexpr int MARGEN_MURO_LATERAL_CAVERNA = 2;
 
-    bool columna_ocupada_por_transicion_norte(int columna) const;
-    bool columna_ocupada_por_transicion_sur(int columna) const;
-    bool fila_ocupada_por_transicion_oeste(int fila) const;
-    bool fila_ocupada_por_transicion_este(int fila) const;
-
-    int obtener_columna_maxima_ocupada() const;
-    int obtener_fila_maxima_ocupada() const;
+    bool tiene_transicion_en_borde(Direccion borde, int indice) const;
 
     bool estampa_puede_colocarse_en(
         const DefinicionEstampa& estampa, int columna_origen, int fila_origen) const;
     bool casilla_pertenece_a_estanque(int columna, int fila) const;
     const EstampaUbicada* buscar_estampa_en_casilla(int columna, int fila) const;
-    bool retirar_estanque_en_casilla(
+    bool retirar_estampa_en_casilla(
         int columna, int fila, uint32_t tile_base, uint8_t propiedades_base);
     void estampar(const DefinicionEstampa& estampa, int columna_origen, int fila_origen);
+
     void regenerar_perimetro();
     void calcular_interaccion_puesto(
         int columna, int fila, Direccion orientacion, int& columna_interaccion,
@@ -104,7 +93,7 @@ public:
     uint32_t ubicar_entidad(
         TipoEntidad tipo, int columna, int fila, int ancho, int alto,
         Direccion orientacion = Direccion::ABAJO);
-    bool deslizar_entidad(uint32_t identificador, int nueva_columna, int nueva_fila);
+    bool mover_entidad(uint32_t identificador, int nueva_columna, int nueva_fila);
     bool retirar_entidad(uint32_t identificador);
 
     static bool es_transicion_de_borde(TipoEntidad tipo);
@@ -123,9 +112,6 @@ public:
     const std::vector<EntidadDelMapa>& listar_todas_las_entidades() const;
     const std::vector<EstampaUbicada>& listar_estampas_ubicadas() const;
 
-    void redimensionar(
-        int nuevas_columnas, int nuevas_filas, uint32_t id_tile_relleno,
-        uint8_t propiedades_relleno);
     void redimensionar_sector(int nuevas_columnas, int nuevas_filas);
     void expandir(
         int agregar_izquierda, int agregar_arriba, int agregar_derecha, int agregar_abajo,

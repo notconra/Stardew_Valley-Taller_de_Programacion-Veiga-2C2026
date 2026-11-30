@@ -228,7 +228,7 @@ void LienzoDeEdicion::borrar_en_casilla(int columna, int fila) {
                 : ((sector_actual == SectorActual::CAVERNA)
                        ? (PropiedadDeCasilla::DECORABLE | PropiedadDeCasilla::ADMITE_MINERAL)
                        : PropiedadDeCasilla::DECORABLE);
-        if (mapa_actual->retirar_estanque_en_casilla(columna, fila, tile_base, prop_base)) {
+        if (mapa_actual->retirar_estampa_en_casilla(columna, fila, tile_base, prop_base)) {
             emit mapa_modificado();
             update();
         }
@@ -597,10 +597,10 @@ void LienzoDeEdicion::mouseReleaseEvent(QMouseEvent* evento) {
                 aplicar_expansion_caverna(izq, arr, der, abj, columna_objetivo, fila_objetivo);
             }
 
-            bool deslizado =
-                mapa_actual->deslizar_entidad(id_seleccionada, columna_objetivo, fila_objetivo);
+            bool movida =
+                mapa_actual->mover_entidad(id_seleccionada, columna_objetivo, fila_objetivo);
             arrastrando_entidad = false;
-            if (!deslizado) {
+            if (!movida) {
                 if (respaldo.has_value()) {
                     *mapa_actual = std::move(*respaldo);
                 }

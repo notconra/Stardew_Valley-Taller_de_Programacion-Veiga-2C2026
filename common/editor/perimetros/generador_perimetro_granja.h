@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "direccion.h"
 #include "generador_de_perimetro.h"
 
 class MapaEditable;
@@ -18,9 +19,8 @@ private:
         uint32_t alterno_b;
     };
 
-    static bool fila_tiene_transicion(const MapaEditable& mapa, int fila, bool es_oeste);
     static void elegir_tiles_laterales(
-        const MapaEditable& mapa, int fila, int fila_sur, bool es_oeste,
+        const MapaEditable& mapa, int fila, int fila_sur, Direccion borde_lateral,
         const TilesBordeLateral& tiles, uint32_t& tile_a, uint32_t& tile_b);
     static void pintar_casilla_lateral(
         MapaEditable& mapa, int columna, int fila_lateral, uint32_t tile_a, uint32_t tile_b,

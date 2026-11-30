@@ -2,32 +2,27 @@
 
 #include <array>
 
+#include "direccion.h"
 #include "editor/catalogo_de_estampas.h"
 #include "editor/mapa_editable.h"
 #include "propiedad_de_casilla.h"
 
-bool GeneradorPerimetroGranja::fila_tiene_transicion(
-    const MapaEditable& mapa, int fila, bool es_oeste) {
-    return es_oeste ? mapa.fila_ocupada_por_transicion_oeste(fila)
-                    : mapa.fila_ocupada_por_transicion_este(fila);
-}
-
 void GeneradorPerimetroGranja::elegir_tiles_laterales(
-    const MapaEditable& mapa, int fila, int fila_sur, bool es_oeste, const TilesBordeLateral& tiles,
-    uint32_t& tile_a, uint32_t& tile_b) {
+    const MapaEditable& mapa, int fila, int fila_sur, Direccion borde_lateral,
+    const TilesBordeLateral& tiles, uint32_t& tile_a, uint32_t& tile_b) {
     if (fila == 0) {
         tile_a = tiles.inicio;
         tile_b = tiles.inicio;
-    } else if (fila + 1 < fila_sur && fila_tiene_transicion(mapa, fila + 1, es_oeste)) {
+    } else if (fila + 1 < fila_sur && mapa.tiene_transicion_en_borde(borde_lateral, fila + 1)) {
         tile_a = tiles.roca;
         tile_b = tiles.roca;
-    } else if (fila + 2 < fila_sur && fila_tiene_transicion(mapa, fila + 2, es_oeste)) {
+    } else if (fila + 2 < fila_sur && mapa.tiene_transicion_en_borde(borde_lateral, fila + 2)) {
         tile_a = tiles.pared;
         tile_b = tiles.pared;
-    } else if (fila + 3 < fila_sur && fila_tiene_transicion(mapa, fila + 3, es_oeste)) {
+    } else if (fila + 3 < fila_sur && mapa.tiene_transicion_en_borde(borde_lateral, fila + 3)) {
         tile_a = tiles.fin;
         tile_b = tiles.fin;
-    } else if (fila > 0 && fila_tiene_transicion(mapa, fila - 1, es_oeste)) {
+    } else if (fila > 0 && mapa.tiene_transicion_en_borde(borde_lateral, fila - 1)) {
         tile_a = tiles.inicio;
         tile_b = tiles.inicio;
     } else {
@@ -76,7 +71,7 @@ void GeneradorPerimetroGranja::generar_muro_norte(MapaEditable& mapa, int cantid
         CatalogoDeEstampas::TILE_ACANTILADO_NORTE_DER_3};
 
     for (int columna = 0; columna < cantidad_de_columnas; ++columna) {
-        bool abierta_por_transicion = mapa.columna_ocupada_por_transicion_norte(columna);
+        bool abierta_por_transicion = mapa.tiene_transicion_en_borde(Direccion::ARRIBA, columna);
         for (int fila = 0; fila < MapaEditable::ALTO_VALLA_NORTE_CASILLAS; ++fila) {
             if (abierta_por_transicion) {
                 abrir_paso_libre(
@@ -109,10 +104,10 @@ void GeneradorPerimetroGranja::generar_muro_sur(
     int fila_sur = cantidad_de_filas - 1;
     for (int columna = 0; columna < cantidad_de_columnas; ++columna) {
         bool abierta_por_transicion =
-            mapa.columna_ocupada_por_transicion_sur(columna) ||
-            (columna == 0 && mapa.fila_ocupada_por_transicion_oeste(fila_sur)) ||
+            mapa.tiene_transicion_en_borde(Direccion::ABAJO, columna) ||
+            (columna == 0 && mapa.tiene_transicion_en_borde(Direccion::IZQUIERDA, fila_sur)) ||
             (columna == cantidad_de_columnas - 1 &&
-             mapa.fila_ocupada_por_transicion_este(fila_sur));
+             mapa.tiene_transicion_en_borde(Direccion::DERECHA, fila_sur));
         if (abierta_por_transicion) {
             abrir_paso_libre(
                 mapa,
@@ -157,10 +152,10 @@ void GeneradorPerimetroGranja::generar_muros_laterales(
 
     int fila_sur = cantidad_de_filas - 1;
     for (int fila = 0; fila < fila_sur; ++fila) {
-        uint32_t tile_paso_oeste = fila_tiene_transicion(mapa, fila, true)
+        uint32_t tile_paso_oeste = mapa.tiene_transicion_en_borde(Direccion::IZQUIERDA, fila)
                                        ? CatalogoDeEstampas::TILE_PASO_TIERRA_GRANJA
                                        : 0;
-        uint32_t tile_paso_este = fila_tiene_transicion(mapa, fila, false)
+        uint32_t tile_paso_este = mapa.tiene_transicion_en_borde(Direccion::DERECHA, fila)
                                       ? CatalogoDeEstampas::TILE_PASO_TIERRA_GRANJA
                                       : 0;
 
@@ -171,7 +166,7 @@ void GeneradorPerimetroGranja::generar_muros_laterales(
                 mapa,
                 fila,
                 fila_sur,
-                true,
+                Direccion::IZQUIERDA,
                 TILES_OESTE,
                 tile_oeste_a,
                 tile_oeste_b);
@@ -184,7 +179,7 @@ void GeneradorPerimetroGranja::generar_muros_laterales(
                 mapa,
                 fila,
                 fila_sur,
-                false,
+                Direccion::DERECHA,
                 TILES_ESTE,
                 tile_este_a,
                 tile_este_b);
