@@ -1,6 +1,7 @@
 #include "estado_de_la_partida.h"
 
 #include <algorithm>
+#include <utility>
 #include <vector>
 
 namespace {

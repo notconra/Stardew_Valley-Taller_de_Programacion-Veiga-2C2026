@@ -88,7 +88,6 @@ public:
         const std::string& nombre_mundo = "");
 
     bool esta_viva() const;
-    std::vector<std::string> obtener_niveles_mazmorra() const;
     uint32_t obtener_dia() const;
     uint32_t obtener_segundos_jugados() const;
 
@@ -113,7 +112,7 @@ public:
     SesionDePartida(const SesionDePartida&) = delete;
     SesionDePartida& operator=(const SesionDePartida&) = delete;
 
-    ~SesionDePartida();
+    ~SesionDePartida() override;
 };
 
 #endif

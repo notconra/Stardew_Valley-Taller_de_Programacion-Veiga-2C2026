@@ -2,14 +2,13 @@
 
 #include <SDL2/SDL_timer.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
 namespace {
-constexpr int CANAL_AMBIENTE = 0;  // reservado, así los demás efectos no lo pisan
 constexpr int VOLUMEN_PASOS = 50;
 constexpr uint32_t MS_ENTRE_GRITOS_DE_APARICION = 1500;
 constexpr int VOLUMEN_LLUVIA_AFUERA = 70;
@@ -80,23 +79,12 @@ EfectosDeSonido::EfectosDeSonido(const ConfiguracionSonido& configuracion)
 }
 
 Mix_Chunk* EfectosDeSonido::cargar(const std::string& ruta) {
-    Mix_Chunk*& chunk = sonidos_por_ruta[ruta];
-    if (chunk == nullptr) {
-        chunk = Mix_LoadWAV(ruta.c_str());
-        if (chunk == nullptr) {
-            sonidos_por_ruta.erase(ruta);
-            throw std::runtime_error(
-                "no se pudo cargar el sonido '" + ruta + "': " + Mix_GetError());
-        }
-    }
-    return chunk;
+    auto resultado = sonidos_por_ruta.try_emplace(ruta, ruta);
+    return resultado.first->second.ptr();
 }
 
 EfectosDeSonido::~EfectosDeSonido() {
     Mix_HaltChannel(-1);
-    for (auto& [ruta, chunk] : sonidos_por_ruta) {
-        Mix_FreeChunk(chunk);
-    }
 }
 
 void EfectosDeSonido::cambiar_ambiente(const std::string& ruta) {
@@ -140,7 +128,7 @@ void EfectosDeSonido::cambiar_lluvia(bool llueve, bool bajo_techo, bool en_la_ma
         if (volumen_de_lluvia == 0) {
             Mix_FadeInChannel(CANAL_LLUVIA, lluvia, -1, 1000);
         }
-        Mix_Volume(CANAL_LLUVIA, volumen);
+        Mix_Volume(CANAL_LLUVIA, (volumen * volumen_efectos) / 100);
     }
     volumen_de_lluvia = volumen;
 }
@@ -279,13 +267,7 @@ void EfectosDeSonido::enemigo_aparecio(const EstadoEnemigo& enemigo) const {
 }
 
 void EfectosDeSonido::fijar_volumen_musica(int porcentaje) {
-    if (porcentaje < 0) {
-        volumen_musica = 0;
-    } else if (porcentaje > 100) {
-        volumen_musica = 100;
-    } else {
-        volumen_musica = porcentaje;
-    }
+    volumen_musica = std::clamp(porcentaje, 0, 100);
     int volumen_sdl = (volumen_musica * MIX_MAX_VOLUME) / 100;
     Mix_Volume(CANAL_AMBIENTE, volumen_sdl);
 }
@@ -295,17 +277,14 @@ int EfectosDeSonido::obtener_volumen_musica() const {
 }
 
 void EfectosDeSonido::fijar_volumen_efectos(int porcentaje) {
-    if (porcentaje < 0) {
-        volumen_efectos = 0;
-    } else if (porcentaje > 100) {
-        volumen_efectos = 100;
-    } else {
-        volumen_efectos = porcentaje;
-    }
+    volumen_efectos = std::clamp(porcentaje, 0, 100);
     int volumen_sdl = (volumen_efectos * MIX_MAX_VOLUME) / 100;
     int cantidad_de_canales = Mix_AllocateChannels(-1);
-    for (int canal = 1; canal < cantidad_de_canales; ++canal) {
+    for (int canal = 2; canal < cantidad_de_canales; ++canal) {
         Mix_Volume(canal, volumen_sdl);
+    }
+    if (volumen_de_lluvia > 0) {
+        Mix_Volume(CANAL_LLUVIA, (volumen_de_lluvia * volumen_efectos) / 100);
     }
 }
 

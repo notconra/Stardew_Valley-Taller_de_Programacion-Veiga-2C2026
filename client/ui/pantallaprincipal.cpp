@@ -2,21 +2,17 @@
 
 #include <QDialog>
 #include <QFontDatabase>
-#include <QHeaderView>
 #include <QIcon>
 #include <QListWidget>
 #include <QPainter>
-#include <QTableWidgetItem>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <iostream>
-#include <limits>
 #include <memory>
 #include <random>
 #include <string>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 #include "recursos_ui.h"
@@ -44,10 +40,11 @@ PantallaPrincipal::PantallaPrincipal(
     ConexionConServidor& conexion, EntradaExitosaAPartida& partida_actual,
     ConfiguracionJugador& configuracion_jugador, QWidget* parent)
     : QMainWindow(parent),
-      ui(new Ui::PantallaPrincipal),
+      ui(std::make_unique<Ui::PantallaPrincipal>()),
       conexion(conexion),
       partida_actual(partida_actual),
-      configuracion_jugador(configuracion_jugador) {
+      configuracion_jugador(configuracion_jugador),
+      temporizador_animacion(this) {
     QFontDatabase::addApplicationFont(RUTA_FUENTE_STARDEW);
     QFontDatabase::addApplicationFont(RUTA_FUENTE_DIALOGO);
     ui->setupUi(this);
@@ -88,9 +85,7 @@ PantallaPrincipal::PantallaPrincipal(
         &PantallaPrincipal::confirmar_personaje);
 }
 
-PantallaPrincipal::~PantallaPrincipal() {
-    delete ui;
-}
+PantallaPrincipal::~PantallaPrincipal() = default;
 
 void PantallaPrincipal::configurar_ventana() {
     qApp->setStyleSheet(this->styleSheet());
@@ -149,13 +144,12 @@ void PantallaPrincipal::configurar_ventana() {
 
     ui->stackedWidget->setCurrentIndex(0);
 
-    temporizador_animacion = new QTimer(this);
     connect(
-        temporizador_animacion,
+        &temporizador_animacion,
         &QTimer::timeout,
         this,
         &PantallaPrincipal::actualizar_animacion);
-    temporizador_animacion->start(33);
+    temporizador_animacion.start(33);
 }
 
 void PantallaPrincipal::actualizar_animacion() {
@@ -220,20 +214,24 @@ void PantallaPrincipal::confirmar_personaje() {
     apariencia.color_pantalon = color_pantalon_actual;
     apariencia.indice_sombrero = static_cast<int16_t>(indice_sombrero_seleccionado);
 
-    if (es_modo_unirse) {
-        std::cout << "Uniéndose a partida " << codigo_partida_a_unirse
-                  << " con personaje: " << nombre.toStdString() << "\n";
-        conexion.enviar_comando(
-            UnirsePartida{codigo_partida_a_unirse, nombre.toStdString(), apariencia});
-    } else {
-        std::string mundo_elegido = mundo_seleccionado();
-        std::cout << "Creando personaje: " << nombre.toStdString()
-                  << " | Granja: " << granja.toStdString() << " | Mundo: " << mundo_elegido << "\n";
-        conexion.enviar_comando(
-            CrearPartida{granja.toStdString(), nombre.toStdString(), apariencia, mundo_elegido});
-    }
-
     try {
+        if (es_modo_unirse) {
+            std::cout << "Uniéndose a partida " << codigo_partida_a_unirse
+                      << " con personaje: " << nombre.toStdString() << "\n";
+            conexion.enviar_comando(
+                UnirsePartida{codigo_partida_a_unirse, nombre.toStdString(), apariencia});
+        } else {
+            std::string mundo_elegido = mundo_seleccionado();
+            std::cout << "Creando personaje: " << nombre.toStdString()
+                      << " | Granja: " << granja.toStdString() << " | Mundo: " << mundo_elegido
+                      << "\n";
+            conexion.enviar_comando(CrearPartida{
+                granja.toStdString(),
+                nombre.toStdString(),
+                apariencia,
+                mundo_elegido});
+        }
+
         while (!procesar_evento_ingreso(conexion.esperar_evento())) {
         }
     } catch (const std::exception& e) {
@@ -814,10 +812,10 @@ void PantallaPrincipal::preparar_nueva_partida() {
 }
 
 void PantallaPrincipal::preparar_retomar_partida() {
-    conexion.enviar_comando(ListarPartidas{});
     vaciar_tarjetas_partidas();
 
     try {
+        conexion.enviar_comando(ListarPartidas{});
         bool lista_recibida = false;
         while (!lista_recibida) {
             EventoServidor evento = conexion.esperar_evento();
@@ -842,6 +840,11 @@ void PantallaPrincipal::preparar_retomar_partida() {
 
 void PantallaPrincipal::vaciar_tarjetas_partidas() {
     codigo_partida_seleccionada.clear();
+    for (TarjetaPartida* tarjeta : tarjetas_partidas) {
+        ui->layout_tarjetas_partidas->removeWidget(tarjeta);
+        tarjeta->hide();
+        tarjeta->deleteLater();
+    }
     tarjetas_partidas.clear();
     ui->scrollbar_partidas->setVisible(false);
 }
@@ -863,30 +866,30 @@ void PantallaPrincipal::llenar_lista_partidas(const ListaPartidas& lista) {
         const auto& partida = lista.partidas[i];
         int numero_slot = i + 1;
 
-        auto tarjeta = std::make_unique<TarjetaPartida>(
+        auto* tarjeta = new TarjetaPartida(
             partida,
             numero_slot,
             compositor_personaje,
             ui->contenido_scroll_partidas);
 
         connect(
-            tarjeta.get(),
+            tarjeta,
             &TarjetaPartida::partidaSeleccionada,
             this,
             &PantallaPrincipal::seleccionar_partida);
         connect(
-            tarjeta.get(),
+            tarjeta,
             &TarjetaPartida::partidaDobleClic,
             this,
             &PantallaPrincipal::ejecutar_partida);
         connect(
-            tarjeta.get(),
+            tarjeta,
             &TarjetaPartida::partidaEliminarSolicitada,
             this,
             &PantallaPrincipal::eliminar_partida);
 
-        ui->layout_tarjetas_partidas->addWidget(tarjeta.get());
-        tarjetas_partidas.push_back(std::move(tarjeta));
+        ui->layout_tarjetas_partidas->addWidget(tarjeta);
+        tarjetas_partidas.push_back(tarjeta);
     }
 
     ui->scrollbar_partidas->setVisible(tarjetas_partidas.size() > MAX_PARTIDAS_VISIBLES_SIN_SCROLL);

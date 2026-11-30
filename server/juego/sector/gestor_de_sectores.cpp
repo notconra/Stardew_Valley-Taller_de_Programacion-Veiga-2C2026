@@ -317,8 +317,8 @@ std::vector<EstadoJugador> GestorDeSectores::armar_jugadores(const std::string& 
         EstadoJugador estado;
         estado.id_jugador = id_jugador;
         estado.mapa = id_mapa;
-        estado.x = static_cast<uint32_t>(cuerpo->x);
-        estado.y = static_cast<uint32_t>(cuerpo->y);
+        estado.x = static_cast<uint32_t>(std::max(0.0, cuerpo->x));
+        estado.y = static_cast<uint32_t>(std::max(0.0, cuerpo->y));
         estado.mirando = cuerpo->mirando;
         estado.camina = cuerpo->camina;
 

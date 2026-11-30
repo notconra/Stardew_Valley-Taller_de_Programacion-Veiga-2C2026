@@ -1,6 +1,8 @@
 #ifndef CARGADOR_DE_SECTOR_TMX_H
 #define CARGADOR_DE_SECTOR_TMX_H
 
+#include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -62,6 +64,18 @@ private:
         MapaEditable& mapa, const std::vector<uint32_t>& capa_suelo,
         const std::vector<uint32_t>& capa_estructuras,
         const std::vector<uint32_t>& capa_colisiones);
+
+    struct InformacionEntidadTransicion {
+        TipoEntidad tipo_entidad;
+        int desplazamiento_columna;
+        int desplazamiento_fila;
+        int ancho_casillas;
+        int alto_casillas;
+    };
+
+    static const std::map<std::string, InformacionEntidadTransicion>&
+    obtener_destinos_a_entidades();
+    static const std::map<std::string, TipoEntidad>& obtener_identificadores_a_puesto();
 
 public:
     static MapaEditable cargar_sector(const std::string& ruta_archivo_tmx, SectorActual sector);

@@ -37,7 +37,6 @@ public:
     void trasladar_a(int nueva_columna, int nueva_fila);
     void redimensionar(int nuevo_ancho, int nuevo_alto);
     void configurar_punto_de_atencion(int columna, int fila);
-    void remover_punto_de_atencion();
 
     bool ocupa_casilla(int columna, int fila) const;
     bool se_superpone_con(const EntidadDelMapa& otra_entidad) const;

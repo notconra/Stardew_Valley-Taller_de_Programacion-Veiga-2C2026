@@ -7,8 +7,10 @@
 #include <string>
 #include <unordered_map>
 
+#include "../sdl/textura.h"
+
 struct TexturaDeTexto {
-    SDL_Texture* textura = nullptr;
+    Textura textura;
     int ancho = 0;
     int alto = 0;
 };
@@ -17,7 +19,7 @@ struct TexturaDeTexto {
 class CacheDeTexto {
 public:
     CacheDeTexto(SDL_Renderer* renderer, TTF_Font* fuente);
-    ~CacheDeTexto();
+    ~CacheDeTexto() = default;
 
     CacheDeTexto(const CacheDeTexto&) = delete;
     CacheDeTexto& operator=(const CacheDeTexto&) = delete;
@@ -35,7 +37,6 @@ private:
     std::unordered_map<std::string, TexturaDeTexto> texturas;
 
     TexturaDeTexto rasterizar(const std::string& texto, SDL_Color color) const;
-    void liberar_todo();
 };
 
 #endif

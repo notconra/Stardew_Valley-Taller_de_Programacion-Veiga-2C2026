@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="3" height="1" tilewidth="16" tileheight="16" infinite="0">
+ <tileset firstgid="1" name="mine" tilewidth="16" tileheight="16" tilecount="288" columns="16">
+  <image source="../Maps/Mines/mine.png" width="256" height="288"/>
+ </tileset>
+ <layer name="Back" width="3" height="1">
+  <data encoding="csv">
+211,211,211
+  </data>
+ </layer>
+</map>

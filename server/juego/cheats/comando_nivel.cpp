@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cstddef>
+#include <stdexcept>
 #include <string>
 
 #include "../mundo.h"
@@ -32,7 +33,7 @@ bool ComandoNivel::parsear_numero_de_nivel(const std::string& texto, int& result
         int valor = std::stoi(texto);
         resultado = valor;
         return true;
-    } catch (...) {
+    } catch (const std::logic_error&) {
         return false;
     }
 }

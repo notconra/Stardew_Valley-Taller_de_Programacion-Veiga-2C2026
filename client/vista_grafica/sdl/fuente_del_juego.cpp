@@ -4,22 +4,20 @@
 #include <string>
 
 // Los colores del texto de los menús de Stardew.
-#define COLOR_DEL_TEXTO \
-    SDL_Color {         \
-        86, 22, 12, 255 \
+constexpr SDL_Color COLOR_DEL_TEXTO{86, 22, 12, 255};
+constexpr SDL_Color COLOR_DE_LA_SOMBRA{221, 148, 84, 255};
+
+TTF_Font* FuenteDelJuego::abrir_fuente(const std::string& ruta, int tamano_en_puntos) const {
+    TTF_Font* abierta = TTF_OpenFont(ruta.c_str(), tamano_en_puntos);
+    if (abierta == nullptr) {
+        throw std::runtime_error("no se pudo abrir la fuente " + ruta + ": " + TTF_GetError());
     }
-#define COLOR_DE_LA_SOMBRA \
-    SDL_Color {            \
-        221, 148, 84, 255  \
-    }
+    return abierta;
+}
 
 FuenteDelJuego::FuenteDelJuego(
     SDL_Renderer* renderer, const std::string& ruta, int tamano_en_puntos)
-    : fuente(TTF_OpenFont(ruta.c_str(), tamano_en_puntos), TTF_CloseFont),
-      textos(renderer, fuente.get()) {
-    if (!fuente) {
-        throw std::runtime_error("no se pudo abrir la fuente " + ruta + ": " + TTF_GetError());
-    }
+    : fuente(abrir_fuente(ruta, tamano_en_puntos), TTF_CloseFont), textos(renderer, fuente.get()) {
 }
 
 void FuenteDelJuego::dibujar(
@@ -30,7 +28,7 @@ void FuenteDelJuego::dibujar(
         return;
     }
     const SDL_Rect destino{x, y, imagen->ancho, imagen->alto};
-    SDL_RenderCopy(renderer, imagen->textura, nullptr, &destino);
+    SDL_RenderCopy(renderer, imagen->textura.ptr(), nullptr, &destino);
 }
 
 void FuenteDelJuego::dibujar_con_sombra(

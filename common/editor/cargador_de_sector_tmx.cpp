@@ -10,35 +10,34 @@
 #include "../lector_de_mapas_tmx/lector_de_mapas.h"
 #include "tipo_entidad.h"
 
-struct InformacionEntidadTransicion {
-    TipoEntidad tipo_entidad;
-    int desplazamiento_columna;
-    int desplazamiento_fila;
-    int ancho_casillas;
-    int alto_casillas;
-};
+const std::map<std::string, CargadorDeSectorTMX::InformacionEntidadTransicion>&
+CargadorDeSectorTMX::obtener_destinos_a_entidades() {
+    static const std::map<std::string, InformacionEntidadTransicion> DESTINOS_A_ENTIDADES = {
+        {"FarmHouse2", {TipoEntidad::CABANIA, 5, 6, 9, 9}},
+        {"mercado", {TipoEntidad::MERCADO, 5, 8, 10, 10}},
+        {"CommunityCenter", {TipoEntidad::CENTRO_COMUNITARIO, 5, 9, 12, 10}},
+        {"centro_comunitario", {TipoEntidad::CENTRO_COMUNITARIO, 5, 8, 12, 10}},
+        {"Town", {TipoEntidad::TRANSICION_PUEBLO, 0, 0, 1, 2}},
+        {"granja", {TipoEntidad::TRANSICION_GRANJA, 0, 0, 1, 2}},
+        {"caverna", {TipoEntidad::ENTRADA_CAVERNA, 1, 2, 3, 4}},
+        {"mina_1", {TipoEntidad::ENTRADA_CAVERNA, 1, 2, 3, 4}},
+        {"mazmorra", {TipoEntidad::ENTRADA_CAVERNA, 1, 2, 3, 4}},
+        {"siguiente", {TipoEntidad::ESCALERA_NIVEL, 0, 0, 1, 1}}};
+    return DESTINOS_A_ENTIDADES;
+}
 
-static const std::map<std::string, InformacionEntidadTransicion> DESTINOS_A_ENTIDADES = {
-    {"FarmHouse2", {TipoEntidad::CABANIA, 5, 6, 9, 9}},
-    {"mercado", {TipoEntidad::MERCADO, 5, 8, 10, 10}},
-    {"CommunityCenter", {TipoEntidad::CENTRO_COMUNITARIO, 5, 9, 12, 10}},
-    {"centro_comunitario", {TipoEntidad::CENTRO_COMUNITARIO, 5, 8, 12, 10}},
-    {"Town", {TipoEntidad::TRANSICION_PUEBLO, 0, 0, 1, 2}},
-    {"granja", {TipoEntidad::TRANSICION_GRANJA, 0, 0, 1, 2}},
-    {"caverna", {TipoEntidad::ENTRADA_CAVERNA, 1, 2, 3, 4}},
-    {"mina_1", {TipoEntidad::ENTRADA_CAVERNA, 1, 2, 3, 4}},
-    {"mazmorra", {TipoEntidad::ENTRADA_CAVERNA, 1, 2, 3, 4}},
-    {"siguiente", {TipoEntidad::ESCALERA_NIVEL, 0, 0, 1, 1}}};
-
-static const std::map<std::string, TipoEntidad> IDENTIFICADORES_A_PUESTO = {
-    {"0", TipoEntidad::PUESTO_MARNIE},
-    {"1", TipoEntidad::PUESTO_CLINT},
-    {"2", TipoEntidad::PUESTO_PIERRE},
-    {"3", TipoEntidad::PUESTO_ROBIN},
-    {"marnie", TipoEntidad::PUESTO_MARNIE},
-    {"robin", TipoEntidad::PUESTO_ROBIN},
-    {"pierre", TipoEntidad::PUESTO_PIERRE},
-    {"clint", TipoEntidad::PUESTO_CLINT}};
+const std::map<std::string, TipoEntidad>& CargadorDeSectorTMX::obtener_identificadores_a_puesto() {
+    static const std::map<std::string, TipoEntidad> IDENTIFICADORES_A_PUESTO = {
+        {"0", TipoEntidad::PUESTO_MARNIE},
+        {"1", TipoEntidad::PUESTO_CLINT},
+        {"2", TipoEntidad::PUESTO_PIERRE},
+        {"3", TipoEntidad::PUESTO_ROBIN},
+        {"marnie", TipoEntidad::PUESTO_MARNIE},
+        {"robin", TipoEntidad::PUESTO_ROBIN},
+        {"pierre", TipoEntidad::PUESTO_PIERRE},
+        {"clint", TipoEntidad::PUESTO_CLINT}};
+    return IDENTIFICADORES_A_PUESTO;
+}
 
 uint32_t CargadorDeSectorTMX::normalizar_tile_sector(
     uint32_t identificador_con_banderas, SectorActual sector) {
@@ -63,12 +62,13 @@ uint32_t CargadorDeSectorTMX::normalizar_tile_sector(
 std::vector<CargadorDeSectorTMX::AreaEntidadCompuesta>
 CargadorDeSectorTMX::extraer_areas_entidades_compuestas(
     const std::vector<TransicionTMX>& transiciones) {
+    const auto& destinos = obtener_destinos_a_entidades();
     std::vector<AreaEntidadCompuesta> areas;
     size_t indice_transicion = 0;
     while (indice_transicion < transiciones.size()) {
-        TransicionTMX transicion = transiciones[indice_transicion];
-        auto iterador_destino = DESTINOS_A_ENTIDADES.find(transicion.mapa_destino);
-        if (iterador_destino != DESTINOS_A_ENTIDADES.end()) {
+        const TransicionTMX& transicion = transiciones[indice_transicion];
+        auto iterador_destino = destinos.find(transicion.mapa_destino);
+        if (iterador_destino != destinos.end()) {
             int columna = (transicion.x / ANCHO_TILE_PIXELES) -
                           iterador_destino->second.desplazamiento_columna;
             int fila =
@@ -91,7 +91,7 @@ bool CargadorDeSectorTMX::debe_omitir_tile_por_entidad(
     bool omitir = false;
     size_t indice_area = 0;
     while (indice_area < areas_entidades.size() && !omitir) {
-        AreaEntidadCompuesta area = areas_entidades[indice_area];
+        const AreaEntidadCompuesta& area = areas_entidades[indice_area];
         bool dentro_del_area =
             (columna >= area.columna && columna < area.columna + area.ancho && fila >= area.fila &&
              fila < area.fila + area.alto);
@@ -251,6 +251,7 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
     }
 
     MapaEditable mapa(
+        sector,
         tamanio.ancho_en_casillas,
         tamanio.alto_en_casillas,
         id_tile_base,
@@ -396,12 +397,15 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
                 lector.cargar_capa_con_flags(CAPA_FRENTE_TMX);
 
             if (es_mapa_base_mercado) {
-                if (capa_frente_origen.size() ==
-                    static_cast<size_t>(cantidad_columnas * cantidad_filas)) {
+                if (cantidad_filas >= DESPLAZAMIENTO_FILA_ZOCALO_MERCADO &&
+                    capa_frente_origen.size() == static_cast<size_t>(cantidad_columnas) *
+                                                     static_cast<size_t>(cantidad_filas)) {
                     int columna_frente = 0;
                     while (columna_frente < cantidad_columnas) {
-                        uint32_t id_frente_zocalo =
-                            capa_frente_origen[fila_zocalo * cantidad_columnas + columna_frente];
+                        uint32_t id_frente_zocalo = capa_frente_origen
+                            [static_cast<size_t>(fila_zocalo) *
+                                 static_cast<size_t>(cantidad_columnas) +
+                             static_cast<size_t>(columna_frente)];
                         if (id_frente_zocalo > 0) {
                             mapa.pintar_en_capa(
                                 TipoCapa::FRENTE,
@@ -410,8 +414,10 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
                                 id_frente_zocalo,
                                 0);
                         }
-                        uint32_t id_frente_inferior =
-                            capa_frente_origen[fila_inferior * cantidad_columnas + columna_frente];
+                        uint32_t id_frente_inferior = capa_frente_origen
+                            [static_cast<size_t>(fila_inferior) *
+                                 static_cast<size_t>(cantidad_columnas) +
+                             static_cast<size_t>(columna_frente)];
                         if (id_frente_inferior > 0) {
                             mapa.pintar_en_capa(
                                 TipoCapa::FRENTE,
@@ -587,9 +593,10 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
     }
 
     // 4. Cargar Transiciones (vía Diccionario y Desplazamientos Simétricos)
+    const auto& destinos = obtener_destinos_a_entidades();
     size_t indice_transicion = 0;
     while (indice_transicion < transiciones.size()) {
-        TransicionTMX& transicion = transiciones[indice_transicion];
+        const TransicionTMX& transicion = transiciones[indice_transicion];
         if (sector == SectorActual::CAVERNA && transicion.mapa_destino == DESTINO_GRANJA) {
             int columna_salida = transicion.x / ANCHO_TILE_PIXELES;
             int fila_salida = transicion.y / ALTO_TILE_PIXELES;
@@ -624,8 +631,8 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
                 }
             }
         } else {
-            auto iterador_destino = DESTINOS_A_ENTIDADES.find(transicion.mapa_destino);
-            if (iterador_destino != DESTINOS_A_ENTIDADES.end()) {
+            auto iterador_destino = destinos.find(transicion.mapa_destino);
+            if (iterador_destino != destinos.end()) {
                 int columna = (transicion.x / ANCHO_TILE_PIXELES) -
                               iterador_destino->second.desplazamiento_columna;
                 int fila = (transicion.y / ALTO_TILE_PIXELES) -
@@ -657,12 +664,13 @@ MapaEditable CargadorDeSectorTMX::cargar_sector(
     }
 
     // 5. Cargar Puestos de Interacción (vía Diccionario)
+    const auto& identificadores_a_puesto = obtener_identificadores_a_puesto();
     std::vector<PuestoTMX> puestos = lector.cargar_puestos(CAPA_INTERACCIONES_TMX);
     size_t indice_puesto = 0;
     while (indice_puesto < puestos.size()) {
-        PuestoTMX& puesto = puestos[indice_puesto];
-        auto iterador_puesto = IDENTIFICADORES_A_PUESTO.find(puesto.id);
-        if (iterador_puesto != IDENTIFICADORES_A_PUESTO.end()) {
+        const PuestoTMX& puesto = puestos[indice_puesto];
+        auto iterador_puesto = identificadores_a_puesto.find(puesto.id);
+        if (iterador_puesto != identificadores_a_puesto.end()) {
             int columna_zona = puesto.x / ANCHO_TILE_PIXELES;
             int fila_zona = puesto.y / ALTO_TILE_PIXELES;
             int columna_npc = columna_zona;

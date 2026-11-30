@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <string>
 
-Ventana::Ventana(const ConfiguracionVentana& configuracion) {
+Ventana::Ventana(const ConfiguracionVentana& configuracion) : ventana(nullptr) {
     Uint32 banderas = SDL_WINDOW_SHOWN;
     if (configuracion.pantalla_completa) {
         banderas |= SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -24,10 +24,12 @@ Ventana::Ventana(const ConfiguracionVentana& configuracion) {
 }
 
 Ventana::~Ventana() {
-    SDL_DestroyWindow(ventana);
+    if (ventana != nullptr) {
+        SDL_DestroyWindow(ventana);
+    }
 }
 
-SDL_Window* Ventana::ptr() {
+SDL_Window* Ventana::ptr() const {
     return ventana;
 }
 

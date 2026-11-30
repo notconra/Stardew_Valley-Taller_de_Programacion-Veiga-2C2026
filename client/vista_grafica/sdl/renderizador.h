@@ -12,12 +12,12 @@ private:
 
 public:
     // Lanza std::runtime_error si SDL no puede crear el renderizador.
-    Renderizador(Ventana& ventana, const ConfiguracionSDL& configuracion);
+    Renderizador(const Ventana& ventana, const ConfiguracionSDL& configuracion);
 
     Renderizador(const Renderizador&) = delete;
     Renderizador& operator=(const Renderizador&) = delete;
 
-    SDL_Renderer* ptr();
+    SDL_Renderer* ptr() const;
 
     ~Renderizador();
 };

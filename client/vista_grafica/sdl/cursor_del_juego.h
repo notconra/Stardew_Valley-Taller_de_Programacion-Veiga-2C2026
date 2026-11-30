@@ -3,8 +3,8 @@
 
 #include <SDL2/SDL.h>
 
-// Reemplaza el puntero del mouse por la imagen del juego mientras el objeto exista. Si la imagen
-// no se puede cargar, avisa por consola y se queda con el puntero del sistema.
+// Reemplaza el puntero del mouse por la imagen del juego mientras el objeto exista.
+// Lanza std::runtime_error si no se puede cargar la imagen o crear el cursor.
 class CursorDelJuego {
 public:
     static constexpr const char* RUTA_ASSET = "Assets/hud/cursor.png";

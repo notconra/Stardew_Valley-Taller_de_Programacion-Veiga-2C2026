@@ -1,5 +1,6 @@
 #include "controlador_de_trampas.h"
 
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -35,7 +36,8 @@ void ControladorDeTrampas::avisar_cambios(Sector& sector, const std::vector<int>
     }
 }
 
-void ControladorDeTrampas::aplicar_golpes(Sector& sector, const std::vector<GolpeDeTrampa>& golpes) {
+void ControladorDeTrampas::aplicar_golpes(
+    Sector& sector, const std::vector<GolpeDeTrampa>& golpes) {
     for (const GolpeDeTrampa& golpe : golpes) {
         const auto personaje = personajes.find(golpe.id_jugador);
         if (personaje == personajes.end() || personaje->second.esta_inconsciente()) {

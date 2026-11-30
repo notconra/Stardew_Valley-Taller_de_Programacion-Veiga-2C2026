@@ -20,7 +20,7 @@ public:
     static constexpr const char* NOMBRE_ARCHIVO_PUEBLO = "pueblo.tmx";
     static constexpr const char* NOMBRE_ARCHIVO_MERCADO = "mercado.tmx";
 
-    static bool exportar_mundo_completo(
+    static void exportar_mundo_completo(
         const std::string& ruta_directorio_destino, const DefinicionDeMundo& mundo);
 };
 

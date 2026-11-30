@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <stdexcept>
 #include <string>
+#include <system_error>
+#include <utility>
 #include <vector>
 
 #include "cargador_de_sector_tmx.h"
@@ -11,23 +13,13 @@
 #include "tipo_entidad.h"
 
 DefinicionDeMundo::DefinicionDeMundo(
-    const std::string& nombre, const MapaEditable& granja, const MapaEditable& pueblo,
-    const std::vector<MapaEditable>& niveles)
+    const std::string& nombre, MapaEditable granja, MapaEditable pueblo, MapaEditable mercado,
+    std::vector<MapaEditable> niveles)
     : nombre_del_mundo(nombre),
-      sector_granja(granja),
-      sector_pueblo(pueblo),
-      sector_mercado(crear_sector_mercado_por_defecto()),
-      niveles_mazmorra(niveles) {
-}
-
-DefinicionDeMundo::DefinicionDeMundo(
-    const std::string& nombre, const MapaEditable& granja, const MapaEditable& pueblo,
-    const MapaEditable& mercado, const std::vector<MapaEditable>& niveles)
-    : nombre_del_mundo(nombre),
-      sector_granja(granja),
-      sector_pueblo(pueblo),
-      sector_mercado(mercado),
-      niveles_mazmorra(niveles) {
+      sector_granja(std::move(granja)),
+      sector_pueblo(std::move(pueblo)),
+      sector_mercado(std::move(mercado)),
+      niveles_mazmorra(std::move(niveles)) {
 }
 
 const std::string& DefinicionDeMundo::obtener_nombre() const {
@@ -80,35 +72,26 @@ MapaEditable& DefinicionDeMundo::obtener_nivel_mazmorra_modificable(size_t indic
     return niveles_mazmorra[indice_nivel];
 }
 
-void DefinicionDeMundo::establecer_sector_granja(const MapaEditable& granja) {
-    sector_granja = granja;
-}
-
-void DefinicionDeMundo::establecer_sector_pueblo(const MapaEditable& pueblo) {
-    sector_pueblo = pueblo;
-}
-
-void DefinicionDeMundo::establecer_sector_mercado(const MapaEditable& mercado) {
-    sector_mercado = mercado;
-}
-
-void DefinicionDeMundo::establecer_niveles_mazmorra(const std::vector<MapaEditable>& niveles) {
-    niveles_mazmorra = niveles;
-}
-
 MapaEditable DefinicionDeMundo::crear_sector_mercado_por_defecto() {
+    std::error_code codigo_error;
+    if (std::filesystem::exists("Assets/Maps/Mercado.tmx", codigo_error)) {
+        MapaEditable mercado =
+            CargadorDeSectorTMX::cargar_sector("Assets/Maps/Mercado.tmx", SectorActual::MERCADO);
+        mercado.vaciar_entidades();
+        mercado.ubicar_entidad(TipoEntidad::PUESTO_ROBIN, 3, 6, 1, 1, Direccion::ABAJO);
+        mercado.ubicar_entidad(TipoEntidad::PUESTO_MARNIE, 15, 6, 1, 1, Direccion::ABAJO);
+        mercado.ubicar_entidad(TipoEntidad::PUESTO_PIERRE, 2, 10, 1, 1, Direccion::DERECHA);
+        mercado.ubicar_entidad(TipoEntidad::PUESTO_CLINT, 16, 10, 1, 1, Direccion::IZQUIERDA);
+        return mercado;
+    }
+
     MapaEditable mercado(
+        SectorActual::MERCADO,
         19,
         17,
         CatalogoDeTerrenos::obtener_tile_base(SectorActual::MERCADO),
         PropiedadDeCasilla::DECORABLE);
-    if (std::filesystem::exists("Assets/Maps/Mercado.tmx")) {
-        mercado =
-            CargadorDeSectorTMX::cargar_sector("Assets/Maps/Mercado.tmx", SectorActual::MERCADO);
-        mercado.vaciar_entidades();
-    } else {
-        mercado.reconstruir_perimetro_mercado();
-    }
+    mercado.reconstruir_perimetro_mercado();
     mercado.ubicar_entidad(TipoEntidad::PUESTO_ROBIN, 3, 6, 1, 1, Direccion::ABAJO);
     mercado.ubicar_entidad(TipoEntidad::PUESTO_MARNIE, 15, 6, 1, 1, Direccion::ABAJO);
     mercado.ubicar_entidad(TipoEntidad::PUESTO_PIERRE, 2, 10, 1, 1, Direccion::DERECHA);
@@ -118,6 +101,7 @@ MapaEditable DefinicionDeMundo::crear_sector_mercado_por_defecto() {
 
 DefinicionDeMundo DefinicionDeMundo::crear_mundo_por_defecto(const std::string& nombre) {
     MapaEditable granja(
+        SectorActual::GRANJA,
         COLUMNAS_MAPA_GRANJA,
         FILAS_MAPA_GRANJA,
         CatalogoDeTerrenos::obtener_tile_base(SectorActual::GRANJA),
@@ -125,14 +109,20 @@ DefinicionDeMundo DefinicionDeMundo::crear_mundo_por_defecto(const std::string& 
             PropiedadDeCasilla::ADMITE_HIERBA);
 
     MapaEditable pueblo(
+        SectorActual::PUEBLO,
         ANCHO_MAPA_EXTERIORES,
-        ANCHO_MAPA_EXTERIORES,
+        ALTO_MAPA_EXTERIORES,
         CatalogoDeTerrenos::obtener_tile_base(SectorActual::PUEBLO),
         PropiedadDeCasilla::DECORABLE);
 
     std::vector<MapaEditable> niveles(
         CANTIDAD_DE_NIVELES_MAZMORRA,
-        MapaEditable(ANCHO_MAPA_MAZMORRA, ALTO_MAPA_MAZMORRA, 0, PropiedadDeCasilla::BLOQUEA));
+        MapaEditable(
+            SectorActual::CAVERNA,
+            ANCHO_MAPA_MAZMORRA,
+            ALTO_MAPA_MAZMORRA,
+            0,
+            PropiedadDeCasilla::BLOQUEA));
 
     // Configuración inicial de la Granja
     granja.ubicar_entidad(TipoEntidad::CABANIA, 6, 6, 9, 9);
@@ -159,7 +149,12 @@ DefinicionDeMundo DefinicionDeMundo::crear_mundo_por_defecto(const std::string& 
         indice_nivel++;
     }
 
-    return DefinicionDeMundo(nombre, granja, pueblo, crear_sector_mercado_por_defecto(), niveles);
+    return DefinicionDeMundo(
+        nombre,
+        std::move(granja),
+        std::move(pueblo),
+        crear_sector_mercado_por_defecto(),
+        std::move(niveles));
 }
 
 const std::vector<std::string>& DefinicionDeMundo::ids_sectores_mazmorra() {

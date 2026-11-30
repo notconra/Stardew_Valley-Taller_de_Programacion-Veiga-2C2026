@@ -1,5 +1,6 @@
 #include "panel_de_validacion.h"
 
+#include <QAbstractButton>
 #include <QButtonGroup>
 #include <QColor>
 #include <QFont>
@@ -10,6 +11,8 @@
 #include <QString>
 #include <QStyle>
 #include <QVBoxLayout>
+#include <QVariant>
+#include <cstddef>
 #include <map>
 #include <string>
 #include <vector>
@@ -18,28 +21,28 @@
 #include "tipo_entidad.h"
 #include "validador_de_mundo.h"
 
-struct ConfiguracionBotonEntidad {
-    TipoEntidad entidad;
-    const char* texto;
-};
-
-static const std::map<SectorActual, std::vector<ConfiguracionBotonEntidad>> ENTIDADES_POR_SECTOR = {
-    {SectorActual::GRANJA,
-     {{TipoEntidad::CABANIA, "Cabaña del Jugador"},
-      {TipoEntidad::ENTRADA_CAVERNA, "Entrada Mina"},
-      {TipoEntidad::TRANSICION_PUEBLO, "Salida al Pueblo"}}},
-    {SectorActual::PUEBLO,
-     {{TipoEntidad::CENTRO_COMUNITARIO, "Centro Comunitario"},
-      {TipoEntidad::MERCADO, "Mercado"},
-      {TipoEntidad::TRANSICION_GRANJA, "Salida a Granja"}}},
-    {SectorActual::MERCADO,
-     {{TipoEntidad::PUESTO_MARNIE, "Puesto Marnie"},
-      {TipoEntidad::PUESTO_CLINT, "Puesto Clint"},
-      {TipoEntidad::PUESTO_PIERRE, "Puesto Pierre"},
-      {TipoEntidad::PUESTO_ROBIN, "Puesto Robin"}}},
-    {SectorActual::CAVERNA,
-     {{TipoEntidad::ESCALERA_NIVEL, "Escalera Mazmorra"},
-      {TipoEntidad::SALIDA_CAVERNA, "Salida Caverna"}}}};
+const std::map<SectorActual, std::vector<PanelDeValidacion::ConfiguracionBotonEntidad>>&
+PanelDeValidacion::obtener_entidades_por_sector() {
+    static const std::map<SectorActual, std::vector<ConfiguracionBotonEntidad>>
+        ENTIDADES_POR_SECTOR = {
+            {SectorActual::GRANJA,
+             {{TipoEntidad::CABANIA, "Cabaña del Jugador"},
+              {TipoEntidad::ENTRADA_CAVERNA, "Entrada Mina"},
+              {TipoEntidad::TRANSICION_PUEBLO, "Salida al Pueblo"}}},
+            {SectorActual::PUEBLO,
+             {{TipoEntidad::CENTRO_COMUNITARIO, "Centro Comunitario"},
+              {TipoEntidad::MERCADO, "Mercado"},
+              {TipoEntidad::TRANSICION_GRANJA, "Salida a Granja"}}},
+            {SectorActual::MERCADO,
+             {{TipoEntidad::PUESTO_MARNIE, "Puesto Marnie"},
+              {TipoEntidad::PUESTO_CLINT, "Puesto Clint"},
+              {TipoEntidad::PUESTO_PIERRE, "Puesto Pierre"},
+              {TipoEntidad::PUESTO_ROBIN, "Puesto Robin"}}},
+            {SectorActual::CAVERNA,
+             {{TipoEntidad::ESCALERA_NIVEL, "Escalera Mazmorra"},
+              {TipoEntidad::SALIDA_CAVERNA, "Salida Caverna"}}}};
+    return ENTIDADES_POR_SECTOR;
+}
 
 PanelDeValidacion::PanelDeValidacion(QWidget* padre)
     : QWidget(padre),
@@ -89,8 +92,9 @@ PanelDeValidacion::PanelDeValidacion(QWidget* padre)
         if (!dato.isValid()) {
             return;
         }
-        int indice_sector = dato.toInt();
-        if (indice_sector >= 0) {
+        bool conversion_valida = false;
+        int indice_sector = dato.toInt(&conversion_valida);
+        if (conversion_valida && indice_sector >= 0) {
             emit sector_solicitado(indice_sector);
         }
     });
@@ -126,7 +130,8 @@ void PanelDeValidacion::limpiar_botones_entidades() {
         QPushButton* boton = botones_entidades_actuales[indice_boton];
         grupo_entidades->removeButton(boton);
         layout_botones_entidades->removeWidget(boton);
-        delete boton;
+        boton->hide();
+        boton->deleteLater();
         indice_boton++;
     }
     botones_entidades_actuales.clear();
@@ -135,8 +140,9 @@ void PanelDeValidacion::limpiar_botones_entidades() {
 void PanelDeValidacion::actualizar_sector(SectorActual sector) {
     limpiar_botones_entidades();
 
-    auto iterador = ENTIDADES_POR_SECTOR.find(sector);
-    if (iterador == ENTIDADES_POR_SECTOR.end()) {
+    const auto& entidades_por_sector = obtener_entidades_por_sector();
+    auto iterador = entidades_por_sector.find(sector);
+    if (iterador == entidades_por_sector.end()) {
         return;
     }
 
@@ -198,13 +204,13 @@ void PanelDeValidacion::actualizar_resultado(const ResultadoValidacion& resultad
         size_t indice_error = 0;
         while (indice_error < resultado.errores.size()) {
             QListWidgetItem* item = new QListWidgetItem(
-                QString::fromStdString(resultado.errores[indice_error].mensaje));
+                QString::fromStdString(resultado.errores[indice_error].mensaje),
+                lista_errores);
             item->setForeground(QColor(255, 120, 120));
             item->setData(Qt::UserRole, resultado.errores[indice_error].indice_sector);
             if (resultado.errores[indice_error].indice_sector >= 0) {
                 item->setToolTip("Doble clic para ir al sector");
             }
-            lista_errores->addItem(item);
             indice_error++;
         }
     }

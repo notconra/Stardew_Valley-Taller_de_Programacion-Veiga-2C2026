@@ -2,6 +2,7 @@
 #define CATALOGO_DE_ESTAMPAS_H
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -25,7 +26,6 @@ enum class TipoEstampa : uint8_t {
     CAMINO_ESQUINA_SUDESTE = 12,
     FAROLA_URBANA = 13,
     // Edificios del Pueblo
-    LOCAL_DE_PIERRE = 14,
     CASA_CELESTE = 15,
     TRAILER_PAM = 16,
     // Muebles y Decoración del Mercado
@@ -44,27 +44,28 @@ enum class TipoEstampa : uint8_t {
     CAVERNA_PARCHE_TIERRA = 28,
     CAVERNA_VIA_HORIZONTAL = 29,
     CAVERNA_VIA_VERTICAL = 30,
-    CAVERNA_ANDAMIO_MINERO = 31,
     CAVERNA_CARTEL_PELIGRO = 32,
     CAVERNA_VAGONETA_CARBON = 33,
     CAVERNA_MESA_Y_BARRIL = 34
 };
 
 struct CasillaEstampa {
-    int desplazamiento_columna;
-    int desplazamiento_fila;
-    uint32_t id_tile;
-    TipoCapa capa;
-    uint8_t propiedades;
+    int desplazamiento_columna = 0;
+    int desplazamiento_fila = 0;
+    uint32_t id_tile = 0;
+    TipoCapa capa = TipoCapa::SUELO;
+    uint8_t propiedades = 0;
 };
 
 struct DefinicionEstampa {
-    TipoEstampa tipo;
+    TipoEstampa tipo = TipoEstampa::NINGUNA;
     std::string nombre;
-    int ancho_casillas;
-    int alto_casillas;
+    int ancho_casillas = 0;
+    int alto_casillas = 0;
     std::vector<CasillaEstampa> casillas;
 };
+
+class LectorDeMapasTMX;
 
 class CatalogoDeEstampas {
 public:
@@ -84,22 +85,6 @@ public:
     static constexpr uint32_t TILE_AGUA_BORDE_ESTE = 1378;
     static constexpr uint32_t TILE_AGUA_BORDE_SUR = 1377;
     static constexpr uint32_t TILE_AGUA_FONDO = 1396;
-
-    static constexpr uint32_t TILE_RIBERA_NOROESTE = 312;
-    static constexpr uint32_t TILE_RIBERA_NORTE = 313;
-    static constexpr uint32_t TILE_RIBERA_NORTE_SALIENTE = 340;
-    static constexpr uint32_t TILE_RIBERA_NORESTE = 314;
-    static constexpr uint32_t TILE_RIBERA_OESTE = 337;
-    static constexpr uint32_t TILE_RIBERA_CURVA = 338;
-    static constexpr uint32_t TILE_RIBERA_ESTE = 339;
-    static constexpr uint32_t TILE_RIBERA_ESTE_VERTICAL = 364;
-    static constexpr uint32_t TILE_RIBERA_SUROESTE = 387;
-    static constexpr uint32_t TILE_RIBERA_SUR = 388;
-    static constexpr uint32_t TILE_RIBERA_SURESTE = 389;
-    static constexpr uint32_t TILE_RIBERA_INTERNA_NORESTE = 413;
-    static constexpr uint32_t TILE_RIBERA_INTERNA_SUROESTE = 437;
-    static constexpr uint32_t TILE_RIBERA_INTERNA_SURESTE = 438;
-    static constexpr uint32_t TILE_DETALLE_TIERRA_AGUA = 1422;
 
     // Tile de pasto verde para el perimetro exterior de la granja (spring_outdoorsTileSheet.png)
     static constexpr uint32_t TILE_PASTO_PERIMETRAL = 304;
@@ -152,21 +137,6 @@ public:
     static constexpr uint32_t TILE_CUEVA_BASE_IZQ = 1837;
     static constexpr uint32_t TILE_CUEVA_BASE_DER = 1839;
 
-    // Tiles de valla perimetral de madera (spring_outdoorsTileSheet.png)
-    // Horizontal (capas Frente y Estructuras):
-    static constexpr uint32_t TILE_VALLA_POSTE_IZQUIERDO_FRENTE = 487;
-    static constexpr uint32_t TILE_VALLA_POSTE_IZQUIERDO_BASE = 512;
-    static constexpr uint32_t TILE_VALLA_POSTE_CENTRAL_FRENTE = 488;
-    static constexpr uint32_t TILE_VALLA_POSTE_CENTRAL_BASE = 513;
-    static constexpr uint32_t TILE_VALLA_POSTE_DERECHO_FRENTE = 489;
-    static constexpr uint32_t TILE_VALLA_POSTE_DERECHO_BASE = 514;
-
-    // Vertical (capa Estructuras):
-    static constexpr uint32_t TILE_POSTE_VERTICAL_REMATE_SUPERIOR = 490;
-    static constexpr uint32_t TILE_POSTE_VERTICAL_FUSTE_A = 515;
-    static constexpr uint32_t TILE_POSTE_VERTICAL_FUSTE_B = 540;
-    static constexpr uint32_t TILE_POSTE_VERTICAL_BASE_INFERIOR = 565;
-
     // Tiles de caminos de adoquín (spring_town.png, columnas 32, firstgid = 1)
     static constexpr uint32_t TILE_PUEBLO_CAMINO_BORDE_NORTE = 610;
     static constexpr uint32_t TILE_PUEBLO_CAMINO_BORDE_SUR = 674;
@@ -180,13 +150,6 @@ public:
     static constexpr uint32_t TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_NORESTE = 705;
     static constexpr uint32_t TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_SUDOESTE = 707;
     static constexpr uint32_t TILE_PUEBLO_CAMINO_ESQUINA_INTERIOR_SUDESTE = 739;
-    static constexpr uint32_t TILE_PUEBLO_CAMINO_ADOQUIN_CENTRAL = 737;
-
-    // Tiles de farola urbana (spring_town.png, col 11, filas 28..31)
-    static constexpr uint32_t TILE_FAROLA_LINTERNA = 908;
-    static constexpr uint32_t TILE_FAROLA_CUELLO = 940;
-    static constexpr uint32_t TILE_FAROLA_POSTE = 972;
-    static constexpr uint32_t TILE_FAROLA_BASE = 1004;
 
     // Tiles de valla perimetral de pueblo (spring_town.png)
     // Puntas / piquetes superiores (capa Frente):
@@ -208,12 +171,33 @@ public:
     static constexpr uint32_t TILE_VALLA_PUEBLO_ESQUINA_SUDESTE = 835;
 
     static const DefinicionEstampa& obtener_estampa(TipoEstampa tipo);
-    static std::vector<DefinicionEstampa> listar_estampas_por_sector(SectorActual sector);
+    static const std::vector<DefinicionEstampa>& listar_estampas_por_sector(SectorActual sector);
     static TipoEstampa rotar_estampa(TipoEstampa tipo);
     static bool es_tile_de_estanque(uint32_t identificador_tile);
     static bool es_estampa_decorativa(TipoEstampa tipo);
     static uint32_t obtener_tile_suelo_cueva(int fila_local, int columna_local);
     static uint32_t obtener_tile_estructuras_cueva(int fila_local, int columna_local);
+
+private:
+    struct RegistroEstampa {
+        TipoEstampa tipo;
+        const char* nombre;
+        const char* archivo_tmx;
+        uint8_t propiedades_suelo;
+    };
+
+    static constexpr const char* DIRECTORIO_ESTAMPAS = "Assets/Estampas/";
+    static constexpr const char* CAPA_SUELO_TMX = "Back";
+    static constexpr const char* CAPA_ESTRUCTURAS_TMX = "Buildings";
+    static constexpr const char* CAPA_FRENTE_TMX = "Front";
+
+    static void agregar_casillas_de_capa(
+        DefinicionEstampa& estampa, const LectorDeMapasTMX& lector,
+        const std::string& nombre_capa_tmx, TipoCapa capa_destino, uint8_t propiedades);
+    static DefinicionEstampa cargar_estampa_desde_tmx(const RegistroEstampa& registro);
+    static const std::map<TipoEstampa, DefinicionEstampa>& obtener_mapa_estampas();
+    static const std::map<SectorActual, std::vector<DefinicionEstampa>>&
+    obtener_estampas_por_sector();
 };
 
 #endif  // CATALOGO_DE_ESTAMPAS_H

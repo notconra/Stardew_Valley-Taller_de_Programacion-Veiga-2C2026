@@ -471,13 +471,13 @@ std::vector<PiezaChat> VistaChat::dividir_en_piezas(
         if (emote != nullptr) {
             cerrar_palabra(piezas, palabra, color);
             piezas.push_back(pieza_de_imagen(
-                emote->textura,
+                emote->textura.ptr(),
                 estilo::ALTO_DE_EMOTE,
                 estilo::SEPARACION_ENTRE_EMOTES));
             i = fin;
         } else if (emoji != nullptr) {
             cerrar_palabra(piezas, palabra, color);
-            piezas.push_back(pieza_de_imagen(emoji->textura, lado_de_emoji, 0));
+            piezas.push_back(pieza_de_imagen(emoji->textura.ptr(), lado_de_emoji, 0));
             i = fin;
         } else {
             palabra += texto[i];
@@ -707,7 +707,7 @@ void VistaChat::dibujar_encabezado(SDL_Renderer* renderer, const DisposicionChat
         d.header.y + (d.header.h - alto) / 2 + estilo::AJUSTE_VERTICAL_DEL_TITULO,
         ancho,
         alto};
-    SDL_RenderCopy(renderer, texto->textura, nullptr, &destino);
+    SDL_RenderCopy(renderer, texto->textura.ptr(), nullptr, &destino);
 }
 
 void VistaChat::dibujar_mensaje(
@@ -815,7 +815,7 @@ void VistaChat::dibujar_entrada(SDL_Renderer* renderer, const DisposicionChat& d
     }
     if (!emojis.todas().empty()) {
         const SDL_Rect destino = achicar(d.boton_emojis, estilo::RELLENO_DEL_ICONO_DE_EMOJIS);
-        SDL_RenderCopy(renderer, emojis.todas()[0].textura, nullptr, &destino);
+        SDL_RenderCopy(renderer, emojis.todas()[0].textura.ptr(), nullptr, &destino);
     }
 }
 
@@ -871,7 +871,7 @@ void VistaChat::dibujar_menu_de_emojis(SDL_Renderer* renderer, const Disposicion
             rellenar(renderer, rect, estilo::CELDA_BAJO_EL_RATON);
         }
         const SDL_Rect destino = achicar(rect, estilo::RELLENO_DE_CELDA);
-        SDL_RenderCopy(renderer, imagenes[indice].textura, nullptr, &destino);
+        SDL_RenderCopy(renderer, imagenes[indice].textura.ptr(), nullptr, &destino);
     }
 }
 
@@ -898,5 +898,5 @@ void VistaChat::dibujar_texto(
         return;
     }
     const SDL_Rect destino{x, y, rasterizado->ancho, rasterizado->alto};
-    SDL_RenderCopy(renderer, rasterizado->textura, nullptr, &destino);
+    SDL_RenderCopy(renderer, rasterizado->textura.ptr(), nullptr, &destino);
 }

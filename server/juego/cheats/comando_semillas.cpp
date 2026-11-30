@@ -27,7 +27,7 @@ int ComandoSemillas::cantidad_pedida(const ContextoDeComandoDeChat& contexto) co
             return -1;
         }
         return cantidad;
-    } catch (const std::exception&) {
+    } catch (const std::logic_error&) {
         return -1;
     }
 }
