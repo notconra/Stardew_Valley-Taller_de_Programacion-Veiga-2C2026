@@ -342,7 +342,7 @@ void VentanaPrincipalEditor::conectar_senales() {
         paleta,
         &PaletaDeHerramientas::generar_perimetro_solicitado,
         this,
-        &VentanaPrincipalEditor::generar_muro_perimetral_granja);
+        &VentanaPrincipalEditor::generar_perimetro_sector_activo);
     connect(panel_validacion, &PanelDeValidacion::entidad_cambiada, this, [this](TipoEntidad tipo) {
         lienzo->establecer_entidad_a_colocar(tipo);
         lienzo->establecer_modo(ModoEditor::COLOCAR_ENTIDAD);
@@ -1026,7 +1026,7 @@ void VentanaPrincipalEditor::abrir_dialogo_redimensionar() {
     }
 }
 
-void VentanaPrincipalEditor::generar_muro_perimetral_granja() {
+void VentanaPrincipalEditor::generar_perimetro_sector_activo() {
     int indice_sector = combo_sectores->currentIndex();
     MapaEditable* mapa_actual_sector = obtener_mapa_activo();
     if (mapa_actual_sector == nullptr) {
@@ -1038,7 +1038,7 @@ void VentanaPrincipalEditor::generar_muro_perimetral_granja() {
         marcar_cambios_sin_guardar();
         registrar_estado_en_historial();
         ejecutar_validacion();
-        statusBar()->showMessage("Perímetro de muros de troncos generado con éxito.", 3000);
+        statusBar()->showMessage("Perímetro de acantilados generado con éxito.", 3000);
     } else if (indice_sector == INDICE_SECTOR_PUEBLO) {
         mapa_actual_sector->generar_muro_perimetral_pueblo();
         lienzo->update();
