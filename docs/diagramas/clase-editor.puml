@@ -1,7 +1,7 @@
 @startuml
 class VentanaPrincipalEditor {
   mundo_actual
-  historial_deshacer
+  historial
   conectar_senales()
   ejecutar_validacion()
   guardar_mundo()
