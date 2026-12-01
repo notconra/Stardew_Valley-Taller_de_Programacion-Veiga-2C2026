@@ -1,0 +1,42 @@
+@startuml
+class SerializadorPartida {
+  serializar(stream, datos)
+  deserializar(stream)
+  guardar_en_archivo(ruta, datos)
+  cargar_desde_archivo(ruta)
+}
+class DatosPartidaGuardada {
+  codigo
+  nombre
+  nombre_mundo
+  mundo
+}
+class EscritorBinario {
+  escribir_u32()
+  escribir_double()
+  escribir_texto()
+}
+class LectorBinario {
+  leer_u32()
+  leer_double()
+  leer_texto()
+}
+class IndicePartidas {
+  registrar_o_actualizar()
+  listar_todas()
+  guardar()
+  cargar()
+}
+class EntradaIndicePartida {
+  codigo
+  nombre
+  ruta_archivo
+}
+
+SerializadorPartida ..> DatosPartidaGuardada : convierte
+SerializadorPartida ..> EscritorBinario : escribe con
+SerializadorPartida ..> LectorBinario : lee con
+IndicePartidas ..> EscritorBinario : escribe con
+IndicePartidas ..> LectorBinario : lee con
+IndicePartidas o-- EntradaIndicePartida : por codigo
+@enduml

@@ -1,0 +1,17 @@
+@startuml
+rectangle "1. Piso\nmapa, tierra, cultivos" as Piso
+rectangle "2. Por altura\njugadores y objetos" as Altura
+rectangle "3. Encima\ncopas y techos" as Encima
+rectangle "4. Ambiente\nlluvia y oscuridad" as Ambiente
+rectangle "Textura intermedia\n(solo con zoom extra)" as Textura
+rectangle "Ventana" as Ventana
+rectangle "HUD, chat y menús\n(tamaño real)" as Hud
+
+Piso -right-> Altura
+Altura -right-> Encima
+Encima -right-> Ambiente
+Ambiente -down-> Textura : con zoom
+Textura -right-> Ventana : SDL_RenderCopy
+Ambiente -right-> Ventana : sin zoom
+Ventana -down-> Hud : después del mundo
+@enduml

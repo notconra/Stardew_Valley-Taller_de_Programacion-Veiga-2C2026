@@ -1,0 +1,15 @@
+@startuml
+rectangle "Cliente::ejecutar()\n(hilo main: Qt / SDL)" as Main
+queue "cola_comandos\n(Queue)" as QCmd
+queue "cola_eventos\n(Queue)" as QEv
+rectangle "EmisorDeComandos::run()" as Emi
+rectangle "ReceptorDeEventos::run()" as Rec
+rectangle "ProtocoloCliente\n+ Socket" as Proto
+
+Main -right-> QCmd : enviar_comando()
+QCmd -right-> Emi : pop()
+Emi -down-> Proto : enviar_comando()
+Proto -left-> Rec : recibir_evento()
+Rec -left-> QEv : push()
+QEv -up-> Main : esperar/intentar_evento()
+@enduml

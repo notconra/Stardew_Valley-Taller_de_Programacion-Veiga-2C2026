@@ -1,0 +1,49 @@
+@startuml
+left to right direction
+
+class AdministradorDePartidas {
+  mutex : mutex
+  listar()
+  crear()
+  unirse()
+  retomar()
+  limpiar_sesion_si_vacia()
+}
+
+class Partida {
+  codigo : string
+  multijugador : bool
+  conectar()
+  reconectar()
+  desconectar()
+}
+
+class Jugador {
+  id_cliente : uint32_t
+  id_jugador : uint32_t
+  color : ColorDeJugador
+  conectado : bool
+}
+
+class SesionDePartida {
+  run()
+  entrar()
+  salir()
+}
+
+class IndicePartidas {
+  cargar()
+  guardar()
+}
+
+class CatalogoDeMundos {
+  listar()
+  es_valido()
+}
+
+AdministradorDePartidas *-- Partida
+AdministradorDePartidas o-- SesionDePartida
+AdministradorDePartidas *-- IndicePartidas
+AdministradorDePartidas *-- CatalogoDeMundos
+Partida *-- Jugador
+@enduml
