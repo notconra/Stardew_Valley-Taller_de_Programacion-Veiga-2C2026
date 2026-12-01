@@ -197,10 +197,6 @@ void CargadorDeSectorTMX::cargar_suelo_caverna(
                                            TRAMOS_SALIDA_CAVERNA.begin(),
                                            TRAMOS_SALIDA_CAVERNA.end(),
                                            id_estructura) != TRAMOS_SALIDA_CAVERNA.end();
-                bool es_tramo_salida = std::find(
-                                           TRAMOS_SALIDA_CAVERNA.begin(),
-                                           TRAMOS_SALIDA_CAVERNA.end(),
-                                           id_estructura) != TRAMOS_SALIDA_CAVERNA.end();
                 if (valor_colision != 0 &&
                     (id_estructura == 0 || GeneradorPerimetroCaverna::es_tile_muro(id_estructura) ||
                      es_tramo_salida)) {
