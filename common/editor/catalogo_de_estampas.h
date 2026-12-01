@@ -1,6 +1,7 @@
 #ifndef CATALOGO_DE_ESTAMPAS_H
 #define CATALOGO_DE_ESTAMPAS_H
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -170,6 +171,7 @@ public:
     static constexpr uint32_t TILE_VALLA_PUEBLO_RIEL_SUR = 834;
     static constexpr uint32_t TILE_VALLA_PUEBLO_ESQUINA_SUDESTE = 835;
 
+    static const DefinicionEstampa* buscar_estampa(TipoEstampa tipo);
     static const DefinicionEstampa& obtener_estampa(TipoEstampa tipo);
     static const std::vector<DefinicionEstampa>& listar_estampas_por_sector(SectorActual sector);
     static TipoEstampa rotar_estampa(TipoEstampa tipo);
@@ -191,6 +193,37 @@ private:
     static constexpr const char* CAPA_ESTRUCTURAS_TMX = "Buildings";
     static constexpr const char* CAPA_FRENTE_TMX = "Front";
 
+    static constexpr std::array<uint32_t, 14> TILES_ESTANQUE = {
+        TILE_AGUA_ESTANQUE,
+        TILE_AGUA_NENUFAR,
+        TILE_AGUA_ONDAS,
+        TILE_AGUA_ROCA,
+        TILE_AGUA_PROFUNDA_NOROESTE,
+        TILE_AGUA_PROFUNDA_NORTE,
+        TILE_AGUA_PROFUNDA_NORESTE,
+        TILE_AGUA_PROFUNDA_OESTE,
+        TILE_AGUA_PROFUNDA_SOMBRA,
+        TILE_AGUA_PROFUNDA_ESTE,
+        TILE_AGUA_PROFUNDA_SUR,
+        TILE_AGUA_BORDE_ESTE,
+        TILE_AGUA_BORDE_SUR,
+        TILE_AGUA_FONDO};
+
+    static constexpr std::array<TipoEstampa, 13> ESTAMPAS_DECORATIVAS = {
+        TipoEstampa::FAROLA_URBANA,
+        TipoEstampa::MERCADO_MESA_FRUTAS,
+        TipoEstampa::MERCADO_MOSTRADOR_IZQUIERDO,
+        TipoEstampa::MERCADO_MOSTRADOR_DERECHO,
+        TipoEstampa::MERCADO_PUESTO_IZQUIERDO,
+        TipoEstampa::MERCADO_PUESTO_DERECHO,
+        TipoEstampa::MERCADO_ESTANTERIA_IZQUIERDA,
+        TipoEstampa::MERCADO_ESTANTERIA_DERECHA,
+        TipoEstampa::MERCADO_PLANTA_MACETA,
+        TipoEstampa::CAVERNA_POZO_AGUA,
+        TipoEstampa::CAVERNA_CARTEL_PELIGRO,
+        TipoEstampa::CAVERNA_VAGONETA_CARBON,
+        TipoEstampa::CAVERNA_MESA_Y_BARRIL};
+
     static void agregar_casillas_de_capa(
         DefinicionEstampa& estampa, const LectorDeMapasTMX& lector,
         const std::string& nombre_capa_tmx, TipoCapa capa_destino, uint8_t propiedades);
@@ -198,6 +231,7 @@ private:
     static const std::map<TipoEstampa, DefinicionEstampa>& obtener_mapa_estampas();
     static const std::map<SectorActual, std::vector<DefinicionEstampa>>&
     obtener_estampas_por_sector();
+    static const std::map<TipoEstampa, TipoEstampa>& obtener_siguiente_rotacion();
 };
 
 #endif  // CATALOGO_DE_ESTAMPAS_H

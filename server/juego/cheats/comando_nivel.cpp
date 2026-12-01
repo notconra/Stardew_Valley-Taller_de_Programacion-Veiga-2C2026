@@ -14,6 +14,14 @@ bool ComandoNivel::reconoce(const std::string& palabra_clave) const {
     return palabra_clave == "nivel";
 }
 
+std::string ComandoNivel::uso() const {
+    return "/nivel (1 a 10)";
+}
+
+std::string ComandoNivel::descripcion() const {
+    return "teletransporta a ese nivel de la mazmorra.";
+}
+
 bool ComandoNivel::parsear_numero_de_nivel(const std::string& texto, int& resultado) const {
     if (texto.empty()) {
         return false;
@@ -40,9 +48,7 @@ bool ComandoNivel::parsear_numero_de_nivel(const std::string& texto, int& result
 
 void ComandoNivel::ejecutar(const ContextoDeComandoDeChat& contexto) {
     if (contexto.argumentos.empty()) {
-        contexto.respuestas.responder_a_jugador(
-            contexto.id_jugador,
-            "Uso: /nivel <numero> (1 a 10)");
+        contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
         return;
     }
 

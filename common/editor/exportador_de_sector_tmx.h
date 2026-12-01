@@ -25,12 +25,33 @@ struct DestinosDeTransicion {
 
 class ExportadorDeSectorTMX {
 private:
+    // "llegada" es el lugar con nombre del mapa destino adonde lleva (vacío si no tiene), y
+    // "llegada_propia" el lugar con nombre que se marca delante de esta puerta en el mapa que se
+    // exporta, para que lleguen ahí desde el destino (vacío si no hace falta).
+    struct DefinicionTransicionTMX {
+        const char* mapa_destino;
+        int columna_destino;
+        int fila_destino;
+        const char* llegada;
+        const char* llegada_propia;
+    };
+
+    struct ZonaPuertaTMX {
+        int desplazamiento_columna;
+        int desplazamiento_fila;
+        int ancho_casillas;
+        int alto_casillas;
+    };
+
     static constexpr int ANCHO_TILE_PIXELES = 16;
     static constexpr int ALTO_TILE_PIXELES = 16;
 
     static constexpr const char* CAPA_SUELO_TMX = "Back";
     static constexpr const char* CAPA_ESTRUCTURAS_TMX = "Buildings";
     static constexpr const char* CAPA_FRENTE_TMX = "Front";
+    static constexpr const char* CAPA_ALWAYS_FRONT_TMX = "AlwaysFront";
+    static constexpr const char* CAPA_ALWAYS_FRONT_2_TMX = "AlwaysFront2";
+    static constexpr const char* CAPA_COLISIONES_TMX = "Colisiones";
 
     static constexpr const char* CAPA_TRANSICIONES_TMX = "Transiciones";
     static constexpr const char* CAPA_INTERACCIONES_TMX = "Interacciones";
@@ -45,9 +66,15 @@ private:
 
     static constexpr int COLUMNA_SPAWN_CASA = 27;
     static constexpr int FILA_SPAWN_CASA = 28;
-    static constexpr uint32_t GID_PASTO_LANDSCAPE_PUEBLO = 176;
+    static constexpr int COLUMNA_SPAWN_CENTRO = 32;
+    static constexpr int FILA_SPAWN_CENTRO = 22;
+    static constexpr int ALTO_TRANSICION_SALIDA_MERCADO_PIXELES = 10;
 
-    // Tileset Casas (houses.png)
+    static constexpr uint32_t GID_PASTO_LANDSCAPE_PUEBLO = 176;
+    static constexpr uint32_t MASCARA_ID_TILE = 0x1FFFFFFF;
+    static constexpr uint32_t MASCARA_ESPEJADO_TMX = 0xE0000000;
+
+    // Tileset Casas (houses.png) y Pueblo
     static constexpr uint32_t FIRST_GID_HOUSES = 3224;
     static constexpr int COLUMNAS_TILESET_HOUSES = 17;
     static constexpr int TOTAL_TILES_HOUSES = 459;
@@ -55,62 +82,27 @@ private:
     static constexpr int ALTO_IMAGEN_HOUSES = 432;
     static constexpr const char* RUTA_TILESET_HOUSES = "Assets/Buildings/houses.png";
     static constexpr const char* NOMBRE_TILESET_HOUSES = "houses";
-
-    // Dimensiones y capas de la Cabaña (9x9)
-    static constexpr int ANCHO_CABANIA_CASILLAS = 9;
-    static constexpr int ALTO_CABANIA_CASILLAS = 9;
-    static constexpr int COLUMNA_DESPLAZAMIENTO_SPRITE_CABANIA = 1;
-    static constexpr int FILA_LIMITE_TECHO_CABANIA = 4;
-    static constexpr int FILA_PORCHE_CABANIA = 7;
-    static constexpr int FILA_ESCALONES_CABANIA = 8;
-    static constexpr int COLUMNA_INICIO_PORCHE_CABANIA = 1;
-    static constexpr int COLUMNA_FIN_PORCHE_CABANIA = 7;
-    static constexpr int COLUMNA_INICIO_ALFOMBRA_CABANIA = 4;
-    static constexpr int COLUMNA_FIN_ALFOMBRA_CABANIA = 6;
-
-    // Dimensiones y capas del Centro Comunitario (12x10)
     static constexpr uint32_t FIRST_GID_PUEBLO = 2040;
-    static constexpr int COLUMNAS_TILESET_PUEBLO = 32;
-    static constexpr int FILA_ORIGEN_SPRITE_CENTRO_COMUNITARIO = 40;
-    static constexpr int ANCHO_CENTRO_COMUNITARIO_CASILLAS = 12;
-    static constexpr int ALTO_CENTRO_COMUNITARIO_CASILLAS = 10;
-    static constexpr int FILA_LIMITE_TECHO_CENTRO_COMUNITARIO = 5;
-    static constexpr int FILA_ACCESO_CENTRO_COMUNITARIO = 9;
-    static constexpr int COLUMNA_INICIO_ACCESO_CENTRO_COMUNITARIO = 4;
-    static constexpr int COLUMNA_FIN_ACCESO_CENTRO_COMUNITARIO = 7;
-
-    // Dimensiones y capas del Mercado (10x10)
-    static constexpr int ANCHO_MERCADO_CASILLAS = 10;
-    static constexpr int ALTO_MERCADO_CASILLAS = 10;
-    static constexpr int FILA_LIMITE_TECHO_MERCADO = 5;
-    static constexpr int FILA_ACCESO_MERCADO = 9;
-    static constexpr int COLUMNA_INICIO_ACCESO_MERCADO = 5;
-    static constexpr int COLUMNA_FIN_ACCESO_MERCADO = 6;
-
-    // Tileset Caseta de Mina (Stone Cabin.png)
-    static constexpr uint32_t FIRST_GID_CASETA_MINA = 3683;
-    static constexpr int COLUMNAS_TILESET_CASETA_MINA = 15;
-    static constexpr int TOTAL_TILES_CASETA_MINA = 105;
-    static constexpr int ANCHO_IMAGEN_CASETA_MINA = 240;
-    static constexpr int ALTO_IMAGEN_CASETA_MINA = 112;
-    static constexpr const char* RUTA_TILESET_CASETA_MINA = "Assets/Buildings/Stone Cabin.png";
-    static constexpr const char* NOMBRE_TILESET_CASETA_MINA = "Stone Cabin";
-
-    // Tiles de entidades en Caverna (mine.png)
-    static constexpr uint32_t TILE_ESCALERA_CAVERNA = 174;
-    static constexpr uint32_t TILE_SALIDA_CAVERNA_BASE = 116;
-    static constexpr uint32_t TILE_SALIDA_CAVERNA_TRAMO_1 = 100;
-    static constexpr uint32_t TILE_SALIDA_CAVERNA_TRAMO_2 = 84;
-    static constexpr uint32_t TILE_SALIDA_CAVERNA_TRAMO_3 = 68;
-    static constexpr int CANTIDAD_TRAMOS_SALIDA_CAVERNA = 4;
 
     EscritorTMX escritor;
     SectorActual sector;
     DestinosDeTransicion destinos;
 
     void configurar_tileset();
+    void configurar_tilesets_mercado();
+    void configurar_tilesets_granja();
+    void configurar_tilesets_pueblo();
+
     void exportar_capas_de_tiles(const MapaEditable& mapa);
     void exportar_entidades(const MapaEditable& mapa);
+    void exportar_puesto_comerciante(
+        const MapaEditable& mapa, const EntidadDelMapa& entidad, const char* id_puesto);
+    void exportar_transicion_entidad(
+        const MapaEditable& mapa, const EntidadDelMapa& entidad,
+        const DefinicionTransicionTMX& definicion);
+    void exportar_salida_mercado(const MapaEditable& mapa);
+
+    std::map<TipoEntidad, DefinicionTransicionTMX> construir_transiciones_por_tipo() const;
 
     // La casilla donde aparece el que sale por esa puerta (en píxeles del mapa). Por defecto es la
     // de abajo de la zona. Si la puerta está en un borde del mapa (el camino entre la granja y el
@@ -118,30 +110,9 @@ private:
     void casilla_delante_de_la_puerta(
         const MapaEditable& mapa, int posicion_x, int posicion_y, int ancho, int alto, int& columna,
         int& fila) const;
-    void inyectar_tiles_de_cabania(
-        int origen_columna, int origen_fila, int total_columnas, int total_filas,
-        std::vector<uint32_t>& tiles_suelo, std::vector<uint32_t>& tiles_estructuras,
-        std::vector<uint32_t>& tiles_frente, std::vector<uint32_t>& tiles_colisiones);
-    void inyectar_tiles_de_centro_comunitario(
-        int origen_columna, int origen_fila, int total_columnas, int total_filas,
-        std::vector<uint32_t>& tiles_suelo, std::vector<uint32_t>& tiles_estructuras,
-        std::vector<uint32_t>& tiles_frente, std::vector<uint32_t>& tiles_colisiones);
-    void inyectar_tiles_de_mercado(
-        int origen_columna, int origen_fila, int total_columnas, int total_filas,
-        std::vector<uint32_t>& tiles_suelo, std::vector<uint32_t>& tiles_estructuras,
-        std::vector<uint32_t>& tiles_frente, std::vector<uint32_t>& tiles_colisiones);
-    void inyectar_tiles_de_entrada_caverna(
-        int origen_columna, int origen_fila, int total_columnas, int total_filas,
-        std::vector<uint32_t>& tiles_suelo, std::vector<uint32_t>& tiles_estructuras,
-        std::vector<uint32_t>& tiles_colisiones);
-    void inyectar_tiles_de_escalera_caverna(
-        int origen_columna, int origen_fila, int total_columnas, int total_filas,
-        std::vector<uint32_t>& tiles_estructuras, std::vector<uint32_t>& tiles_colisiones);
-    void inyectar_tiles_de_salida_caverna(
-        int origen_columna, int origen_fila, int total_columnas, int total_filas,
-        std::vector<uint32_t>& tiles_estructuras, std::vector<uint32_t>& tiles_colisiones);
-    static uint32_t traducir_tile_pueblo_para_exportar(uint32_t valor_crudo);
+    static uint32_t traducir_tile_pueblo_para_exportar(uint32_t gid_tmx);
     static const std::map<TipoEntidad, const char*>& obtener_puestos_por_tipo();
+    static const std::map<TipoEntidad, ZonaPuertaTMX>& obtener_zonas_puerta_por_tipo();
 
 public:
     ExportadorDeSectorTMX(

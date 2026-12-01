@@ -5,11 +5,14 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QIcon>
+#include <QLayout>
 #include <QPixmap>
 #include <QPushButton>
+#include <QString>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <cstdint>
+#include <map>
 #include <vector>
 
 #include "catalogo_de_estampas.h"
@@ -20,14 +23,35 @@ class PaletaDeHerramientas : public QWidget {
     Q_OBJECT
 
 private:
-    QVBoxLayout* layout_principal;
+    struct InfoRotacionEstampa {
+        TipoEstampa estampa_base;
+        const char* etiqueta;
+    };
+
+    struct InfoRotacionTile {
+        uint32_t id_tile_base;
+        const char* tooltip;
+    };
+
+    static constexpr int TAMANO_BOTON_TILE_PX = 38;
+    static constexpr int TAMANO_ICONO_TILE_PX = 32;
+    static constexpr int COLUMNAS_GRILLA_TILES = 3;
+    static constexpr int MARGEN_LAYOUT_PX = 8;
+    static constexpr int ESPACIADO_LAYOUT_PX = 8;
+    static constexpr int ESPACIADO_MODOS_PX = 4;
+    static constexpr int ESPACIADO_TILES_PX = 4;
+    static constexpr int ESPACIADO_ESTAMPAS_PX = 4;
+    static constexpr uint32_t FIRST_GID_WALLS_AND_FLOORS = 4353;
+    static constexpr int COLUMNAS_WALLS_AND_FLOORS = 16;
+    static constexpr int TAMANO_TILE_WALLS_AND_FLOORS_PX = 16;
+    static constexpr const char* RUTA_WALLS_AND_FLOORS = "Assets/Maps/walls_and_floors.png";
+
     QButtonGroup* grupo_modos;
-    QPushButton* boton_modo_mover;
-    QPushButton* boton_modo_borrar;
 
     QButtonGroup* grupo_tiles;
     QGridLayout* layout_tiles;
     std::vector<QPushButton*> botones_tiles;
+    std::map<uint32_t, QPushButton*> botones_por_tile_base;
 
     QGroupBox* caja_estampas;
     QButtonGroup* grupo_estampas;
@@ -38,24 +62,21 @@ private:
     SectorActual sector_actual;
     QPixmap pixmap_tileset;
     DefinicionTilesetTMX datos_tileset;
-    TipoEstampa estampa_recto_activa;
-    TipoEstampa estampa_union_t_activa;
-    TipoEstampa estampa_esquina_activa;
-    TipoEstampa estampa_mostrador_activa;
-    TipoEstampa estampa_puesto_mercado_activa;
-    TipoEstampa estampa_estanteria_activa;
-    TipoEstampa estampa_via_caverna_activa;
-    uint32_t id_tile_borde_activo;
-    uint32_t id_tile_esquina_exterior_activa;
-    uint32_t id_tile_esquina_interior_activa;
+    std::map<TipoEstampa, TipoEstampa> estampa_activa_por_base;
+    std::map<uint32_t, uint32_t> tile_activo_por_base;
 
     QPushButton* crear_boton_modo(const QString& texto, ModoEditor modo);
     QIcon crear_icono_tile(
         const QPixmap& pixmap_origen, uint32_t id_tile, uint32_t primer_gid, int columnas,
         int ancho_tile, int alto_tile) const;
-    void limpiar_botones_de_tiles();
-    void limpiar_botones_de_estampas();
+    void limpiar_botones(std::vector<QPushButton*>& botones, QButtonGroup* grupo, QLayout* layout);
+    void cargar_botones_tiles(SectorActual sector);
+    void cargar_botones_estampas(SectorActual sector);
     void desmarcar_grupo(QButtonGroup* grupo);
+
+    static const std::map<SectorActual, const char*>& obtener_textos_boton_perimetro();
+    static const std::map<TipoEstampa, InfoRotacionEstampa>& obtener_rotaciones_estampa();
+    static const std::map<uint32_t, InfoRotacionTile>& obtener_rotaciones_tile();
 
 public:
     explicit PaletaDeHerramientas(QWidget* padre = nullptr);

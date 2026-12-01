@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "../juego/chat/comando_ayuda.h"
 #include "../juego/cheats/comando_animal.h"
 #include "../juego/cheats/comando_animales.h"
 #include "../juego/cheats/comando_avanzar_dia.h"
@@ -41,6 +42,7 @@ SesionDePartida::SesionDePartida(
     if (!nombre_mundo.empty() && nombre_mundo != NOMBRE_DEL_MUNDO_ESTANDAR) {
         nombre_mundo_cargado = nombre_mundo;
     }
+    chat.agregar_comando(std::make_unique<ComandoAyuda>(chat));
     chat.agregar_comando(std::make_unique<ComandoAnimal>(mundo));
     chat.agregar_comando(std::make_unique<ComandoAnimales>(mundo));
     chat.agregar_comando(std::make_unique<ComandoAvanzarDia>(mundo));

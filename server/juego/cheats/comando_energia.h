@@ -19,6 +19,8 @@ public:
     explicit ComandoEnergia(Mundo& mundo);
 
     bool reconoce(const std::string& palabra_clave) const override;
+    std::string uso() const override;
+    std::string descripcion() const override;
     void ejecutar(const ContextoDeComandoDeChat& contexto) override;
 };
 

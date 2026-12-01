@@ -731,7 +731,7 @@ body.zoom-abierto #ind{display:none!important}
 <ul>
 <li><b>Global:</b> un mensaje normal se manda a todos con <code>a_todos</code>.</li>
 <li><b>Privado:</b> <code>@nombre texto</code> se manda solo al emisor y al destinatario.</li>
-<li><b>Comandos:</b> <code>/comando</code> se resuelve contra una lista de <code>ComandoDeChat</code>; los cheats de animales, día, energía, semillas, etc. son comandos de este sistema.</li>
+<li><b>Comandos:</b> <code>/comando</code> se resuelve contra una lista de <code>ComandoDeChat</code> (cada uno expone <code>uso()</code> y <code>descripcion()</code>); tanto los cheats como <code>ComandoAyuda</code> (<code>/ayuda</code>) implementan esta interfaz.</li>
 <li><b>Sistema:</b> las altas, bajas y respuestas automáticas se mandan como <code>MensajeDeChat::del_sistema</code>.</li>
 </ul>
 </section>
@@ -840,8 +840,8 @@ SALIR  ←────────────── SALIR</pre>
 <p><code>PantallaPrincipal</code> es un <code>QMainWindow</code> armado con <code class="ruta">pantallaprincipal.ui</code> y recursos propios. Un <code>QStackedWidget</code> cambia entre el menú, la creación de partida, la lista de partidas guardadas y el formulario de personaje.</p>
 <ul>
 <li><b>Tarjetas:</b> cada partida guardada se muestra con una <code>TarjetaPartida</code>, que tiene el avatar, el nombre, el día y el tiempo jugado. Se puede seleccionar, eliminar o abrir con doble clic.</li>
-<li><b>Personaje:</b> <code>CompositorPersonaje</code> combina piel, pelo, ropa, pantalón, sombrero y colores. Los sliders actualizan la previsualización en vivo.</li>
-<li><b>Mundos:</b> el botón de mundo pide <code>ListarMundos</code> y deja elegir entre el mundo estándar y los mundos del editor.</li>
+<li><b>Personaje:</b> <code>EditorDePersonaje</code> maneja los selectores cíclicos, los sliders HSV y el botón aleatorio; <code>CompositorPersonaje</code> combina piel, pelo, ropa, pantalón, sombrero y colores para actualizar la previsualización en vivo.</li>
+<li><b>Diálogos y mundos:</b> <code>DialogosMenu</code> unifica los cuadros modales con estética Stardew (avisos, ingreso por código y selector de mundo tras pedir <code>ListarMundos</code>).</li>
 <li><b>Animación:</b> un <code>QTimer</code> de 33 ms mueve el fondo y el logo; no tiene nada que ver con la simulación.</li>
 </ul>
 <p>Crear, unirse y listar mundos son operaciones <b>modales</b>: el lobby manda el comando y espera la respuesta con <code>esperar_evento()</code>. Mientras espera, la ventana no responde, pero es una espera corta y deliberada.</p>
@@ -947,9 +947,10 @@ SALIR  ←────────────── SALIR</pre>
 <section class="page" id="edit-piezas"><h2>Piezas principales</h2>
 <table>
 <tr><th>Clase</th><th>Rol</th></tr>
-<tr><td><code>VentanaPrincipalEditor</code></td><td>Dueña del mundo y del historial. Arma menús y barras y conecta a las demás piezas.</td></tr>
+<tr><td><code>VentanaPrincipalEditor</code></td><td>Dueña del mundo y de <code>HistorialDeMundo</code>. Arma menús, barras y <code>DialogoRedimensionarSector</code>, y conecta a las demás piezas.</td></tr>
 <tr><td><code>LienzoDeEdicion</code></td><td>Atiende el mouse y las ediciones según el modo activo.</td></tr>
-<tr><td><code>RenderizadorDeLienzo</code></td><td>Carga los tilesets y sprites del sector y dibuja el mapa, las entidades y las previsualizaciones.</td></tr>
+<tr><td><code>RenderizadorDeLienzo</code></td><td>Carga los tilesets del sector y dibuja capas y previsualizaciones; delega edificios y puestos en <code>RenderizadorDeEntidades</code>.</td></tr>
+<tr><td><code>RenderizadorDeEntidades</code></td><td>Carga los sprites de edificios y NPCs y dibuja las entidades ubicadas y su previsualización.</td></tr>
 <tr><td><code>PaletaDeHerramientas</code></td><td>Panel con los modos, las superficies y las estampas del sector.</td></tr>
 <tr><td><code>PanelDeValidacion</code></td><td>Panel con las entidades del sector, el botón de eliminar y el resultado de la validación.</td></tr>
 <tr><td><code>ConfiguracionEntidadesEditor</code></td><td>Nombre y tamaño por defecto de cada <code>TipoEntidad</code>.</td></tr>
@@ -973,9 +974,9 @@ SALIR  ←────────────── SALIR</pre>
 </section>
 
 <section class="page" id="edit-sectores"><h2>Sectores y modelo</h2>
-<p>El modelo es <code>DefinicionDeMundo mundo_actual</code>, propiedad de la ventana. Tiene tres sectores fijos (granja, pueblo y mercado) y una lista de niveles de mazmorra. Cada uno es un <code>MapaEditable</code>.</p>
+<p>El modelo es <code>DefinicionDeMundo mundo_actual</code>, propiedad de la ventana. Tiene tres sectores fijos (granja, pueblo y mercado) y una lista de niveles de mazmorra. Cada uno es un <code>MapaEditable</code>, que guarda las tres capas de tiles y delega entidades y estampas en <code>GestorDeEntidades</code> y <code>GestorDeEstampas</code>.</p>
 <p>El combo <code>combo_sectores</code> elige qué mapa se edita: el índice 0 es la granja, el 1 el pueblo, el 2 el mercado y del 3 en adelante los niveles de la mazmorra (índice menos 3). <code>actualizar_sector_en_pantalla()</code> entrega al lienzo un <b>puntero</b> al mapa elegido, así que el lienzo edita el modelo en el lugar, sin copias, y le pide a la paleta y al panel que recarguen sus botones con <code>actualizar_sector()</code>.</p>
-<div class="nota"><b>Perímetro:</b> el slot <code>generar_perimetro_sector_activo()</code> sirve para todos los sectores: delega en <code>GeneradorDePerimetros</code> para generar acantilados en la granja, vallas en el pueblo, reconstruir el perímetro del mercado o levantar los muros de la mina.</div>
+<div class="nota"><b>Perímetro:</b> el slot <code>generar_perimetro_sector_activo()</code> llama a <code>regenerar_perimetro()</code> en el sector activo, que delega en la jerarquía <code>GeneradorDePerimetro</code> (una subclase por sector) para generar acantilados en la granja, vallas en el pueblo, paredes del mercado o muros de la mina.</div>
 </section>
 
 <section class="page" id="edit-modos"><h2>Modos y entidades</h2>
@@ -1002,15 +1003,15 @@ SALIR  ←────────────── SALIR</pre>
 </section>
 
 <section class="page" id="edit-historial"><h2>Historial y validación</h2>
-<p><b>Deshacer y rehacer</b> guardan copias completas del <code>DefinicionDeMundo</code> (<code>historial_deshacer</code> e <code>historial_rehacer</code>), con un tope de 20 estados. Es simple de razonar y el tope acota la memoria. <code>registrar_estado_en_historial()</code> apila el estado anterior al cambio y vacía el rehacer. Mientras se arrastra el mouse no registra casilla por casilla: lo hace una sola vez en <code>trazo_finalizado</code>, así un trazo completo se deshace de una vez.</p>
+<p><b>Deshacer y rehacer</b> viven encapsulados en <code>HistorialDeMundo</code>, que guarda copias completas de <code>DefinicionDeMundo</code> en <code>pila_deshacer</code> y <code>pila_rehacer</code> con un tope de 20 estados. Es simple de razonar y el tope acota la memoria. <code>registrar_estado_en_historial()</code> delega en <code>historial.registrar(mundo_actual)</code>, que apila el estado anterior y vacía el rehacer. Mientras se arrastra el mouse no registra casilla por casilla: lo hace una sola vez en <code>trazo_finalizado</code>, así un trazo completo se deshace de una vez.</p>
 <p><b>La validación</b> corre en <code>ejecutar_validacion()</code>: llama a <code>ValidadorDeMundo::validar(mundo_actual)</code> y manda el <code>ResultadoValidacion</code> (un booleano y una lista de errores con mensaje y sector) a <code>PanelDeValidacion::actualizar_resultado()</code>. Se ejecuta al arrancar, tras cada modificación y al deshacer, rehacer, abrir o crear un mundo.</p>
 <p>Hacer doble clic en un error del panel emite <code>sector_solicitado</code> y la ventana cambia el combo al sector con el problema.</p>
 </section>
 
 <section class="page" id="edit-guardar"><h2>Guardar y abrir mundos</h2>
 <ul>
-<li><b>Guardar:</b> <code>guardar_mundo()</code> primero llama a <code>validar_antes_de_guardar()</code>. Si el mundo es inválido, muestra los errores y no escribe nada. Si todavía no hay ruta, <code>guardar_mundo_como()</code> pide un nombre de carpeta válido dentro de <code>mundos/</code> y llama a <code>ExportadorDeMundoTMX::exportar_mundo_completo()</code>.</li>
-<li><b>Abrir:</b> <code>abrir_mundo()</code> deja elegir una carpeta (por defecto dentro de <code>mundos/</code>) y <code>CargadorDeMundoTMX::cargar_mundo()</code> reconstruye el <code>DefinicionDeMundo</code>. Después limpia el historial, vuelve al sector 0 y valida.</li>
+<li><b>Guardar:</b> <code>guardar_mundo()</code> primero llama a <code>validar_antes_de_guardar()</code>. Si el mundo es inválido, muestra los errores y no escribe nada. Si todavía no hay ruta, <code>guardar_mundo_como()</code> pide un nombre de carpeta válido dentro de <code>mundos/</code> y llama a <code>ExportadorDeMundoTMX::exportar_mundo_completo()</code> (que exporta cada sector con <code>ExportadorDeSectorTMX</code> y <code>EscritorDeEstructurasTMX</code>).</li>
+<li><b>Abrir:</b> <code>abrir_mundo()</code> deja elegir una carpeta (por defecto dentro de <code>mundos/</code>) y <code>CargadorDeMundoTMX::cargar_mundo()</code> reconstruye el <code>DefinicionDeMundo</code> mediante <code>CargadorDeSectorTMX</code> (con <code>CargadorMercadoBaseTMX</code> para compatibilidad del mercado base). Después reinicia <code>HistorialDeMundo</code>, vuelve al sector 0 y valida.</li>
 <li><b>Errores:</b> ambas operaciones se ejecutan bajo <code>try/catch (const std::exception&amp;)</code> y cualquier fallo se muestra en un cuadro de error.</li>
 <li><b>Cambios sin guardar:</b> <code>nuevo_mundo()</code>, <code>abrir_mundo()</code> y <code>closeEvent()</code> preguntan antes de descartar.</li>
 </ul>

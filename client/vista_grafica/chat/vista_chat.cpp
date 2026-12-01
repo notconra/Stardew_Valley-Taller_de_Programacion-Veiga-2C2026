@@ -479,6 +479,12 @@ std::vector<PiezaChat> VistaChat::dividir_en_piezas(
             cerrar_palabra(piezas, palabra, color);
             piezas.push_back(pieza_de_imagen(emoji->textura.ptr(), lado_de_emoji, 0));
             i = fin;
+        } else if (texto[i] == '\n') {
+            cerrar_palabra(piezas, palabra, color);
+            PiezaChat salto;
+            salto.salto_de_linea = true;
+            piezas.push_back(salto);
+            ++i;
         } else {
             palabra += texto[i];
             if (texto[i] == ' ') {
@@ -561,7 +567,9 @@ TextoEnvueltoChat VistaChat::envolver(
     agregar_linea_vacia(resultado.lineas);
 
     for (const PiezaChat& pieza : piezas) {
-        if (pieza.imagen != nullptr || pieza.ancho <= ancho_maximo) {
+        if (pieza.salto_de_linea) {
+            agregar_linea_vacia(resultado.lineas);
+        } else if (pieza.imagen != nullptr || pieza.ancho <= ancho_maximo) {
             agregar_pieza(resultado.lineas, pieza, ancho_maximo);
         } else {
             partir_pieza_larga(resultado.lineas, pieza, ancho_maximo);
@@ -597,17 +605,28 @@ void VistaChat::recalcular_lineas_de_entrada() {
         ancho_de_entrada);
 }
 
+std::vector<const LineaChat*> VistaChat::todas_las_lineas() const {
+    std::vector<const LineaChat*> lineas;
+    for (const TextoEnvueltoChat& mensaje : lineas_de_mensajes) {
+        for (const LineaChat& linea : mensaje.lineas) {
+            lineas.push_back(&linea);
+        }
+    }
+    return lineas;
+}
+
 size_t VistaChat::desplazamiento_maximo(int alto_disponible) const {
+    const std::vector<const LineaChat*> lineas = todas_las_lineas();
     int acumulado = 0;
     size_t entran = 0;
-    for (size_t i = 0; i < lineas_de_mensajes.size(); ++i) {
-        acumulado += lineas_de_mensajes[i].alto;
+    for (size_t i = 0; i < lineas.size(); ++i) {
+        acumulado += lineas[i]->alto;
         if (entran > 0 && acumulado > alto_disponible) {
             break;
         }
         ++entran;
     }
-    return lineas_de_mensajes.size() - entran;
+    return lineas.size() - entran;
 }
 
 size_t VistaChat::desplazamiento_efectivo(int alto_disponible) const {
@@ -615,7 +634,7 @@ size_t VistaChat::desplazamiento_efectivo(int alto_disponible) const {
 }
 
 size_t VistaChat::fin_de_la_ventana_de_mensajes(int alto_disponible) const {
-    return lineas_de_mensajes.size() - desplazamiento_efectivo(alto_disponible);
+    return todas_las_lineas().size() - desplazamiento_efectivo(alto_disponible);
 }
 
 void VistaChat::dibujar(SDL_Renderer* renderer, int ancho_pantalla, int alto_pantalla) const {
@@ -710,41 +729,34 @@ void VistaChat::dibujar_encabezado(SDL_Renderer* renderer, const DisposicionChat
     SDL_RenderCopy(renderer, texto->textura.ptr(), nullptr, &destino);
 }
 
-void VistaChat::dibujar_mensaje(
-    SDL_Renderer* renderer, const TextoEnvueltoChat& mensaje, int x, int y) const {
-    for (const LineaChat& linea : mensaje.lineas) {
-        dibujar_linea(renderer, linea, x, y);
-        y += linea.alto;
-    }
-}
-
 void VistaChat::dibujar_mensajes(SDL_Renderer* renderer, const DisposicionChat& d) const {
     const SDL_Rect& area = d.area_de_mensajes;
     SDL_RenderSetClipRect(renderer, &area);
 
-    if (lineas_de_mensajes.empty()) {
+    const std::vector<const LineaChat*> lineas = todas_las_lineas();
+    if (lineas.empty()) {
         dibujar_texto(renderer, "No hay mensajes.", estilo::TEXTO_APAGADO, area.x, area.y);
     } else {
         const size_t fin = fin_de_la_ventana_de_mensajes(area.h);
 
         int alto_total = 0;
         for (size_t i = 0; i < fin; ++i) {
-            alto_total += lineas_de_mensajes[i].alto;
+            alto_total += lineas[i]->alto;
         }
 
         if (alto_total <= area.h) {
             int y = area.y;
             for (size_t i = 0; i < fin; ++i) {
-                dibujar_mensaje(renderer, lineas_de_mensajes[i], area.x, y);
-                y += lineas_de_mensajes[i].alto;
+                dibujar_linea(renderer, *lineas[i], area.x, y);
+                y += lineas[i]->alto;
             }
         } else {
             int y = area.y + area.h;
             size_t i = fin;
             while (i > 0 && y > area.y) {
                 --i;
-                y -= lineas_de_mensajes[i].alto;
-                dibujar_mensaje(renderer, lineas_de_mensajes[i], area.x, y);
+                y -= lineas[i]->alto;
+                dibujar_linea(renderer, *lineas[i], area.x, y);
             }
         }
     }

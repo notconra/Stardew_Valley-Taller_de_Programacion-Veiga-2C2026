@@ -15,6 +15,14 @@ bool ComandoSemillas::reconoce(const std::string& palabra_clave) const {
     return palabra_clave == "semillas";
 }
 
+std::string ComandoSemillas::uso() const {
+    return "/semillas (1 a " + std::to_string(CANTIDAD_MAXIMA) + ")";
+}
+
+std::string ComandoSemillas::descripcion() const {
+    return "da semillas de cada cultivo (defecto " + std::to_string(CANTIDAD_POR_DEFECTO) + ").";
+}
+
 int ComandoSemillas::cantidad_pedida(const ContextoDeComandoDeChat& contexto) const {
     if (contexto.argumentos.empty()) {
         return CANTIDAD_POR_DEFECTO;
@@ -35,10 +43,7 @@ int ComandoSemillas::cantidad_pedida(const ContextoDeComandoDeChat& contexto) co
 void ComandoSemillas::ejecutar(const ContextoDeComandoDeChat& contexto) {
     const int cantidad = cantidad_pedida(contexto);
     if (cantidad < 0) {
-        contexto.respuestas.responder_a_jugador(
-            contexto.id_jugador,
-            "Uso: /semillas [cantidad], con una cantidad de 1 a " +
-                std::to_string(CANTIDAD_MAXIMA) + ".");
+        contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
         return;
     }
     int recibidas = 0;
@@ -51,5 +56,5 @@ void ComandoSemillas::ejecutar(const ContextoDeComandoDeChat& contexto) {
     contexto.respuestas.responder_a_jugador(
         contexto.id_jugador,
         recibidas > 0 ? "Recibiste " + std::to_string(recibidas) + " semillas."
-                      : "No tenés lugar en el inventario para las semillas.");
+                      : "No tenes lugar en el inventario para las semillas.");
 }

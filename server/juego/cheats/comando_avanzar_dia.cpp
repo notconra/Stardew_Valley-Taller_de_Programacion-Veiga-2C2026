@@ -13,6 +13,14 @@ bool ComandoAvanzarDia::reconoce(const std::string& palabra_clave) const {
     return palabra_clave == "avanzar_dia";
 }
 
+std::string ComandoAvanzarDia::uso() const {
+    return "/avanzar_dia (horas)";
+}
+
+std::string ComandoAvanzarDia::descripcion() const {
+    return "pasa al dia siguiente o suma horas.";
+}
+
 void ComandoAvanzarDia::ejecutar(const ContextoDeComandoDeChat& contexto) {
     if (contexto.argumentos.empty()) {
         mundo.avanzar_dia();
@@ -28,23 +36,17 @@ void ComandoAvanzarDia::ejecutar(const ContextoDeComandoDeChat& contexto) {
         size_t posicion = 0;
         double horas = std::stod(contexto.argumentos[0], &posicion);
         if (posicion != contexto.argumentos[0].size() || horas <= 0.0) {
-            contexto.respuestas.responder_a_jugador(
-                contexto.id_jugador,
-                "Uso: /avanzar_dia [horas (ej: 1, 1.5)]");
+            contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
             return;
         }
         minutos = static_cast<uint32_t>(std::round(horas * MINUTOS_POR_HORA));
     } catch (const std::logic_error&) {
-        contexto.respuestas.responder_a_jugador(
-            contexto.id_jugador,
-            "Uso: /avanzar_dia [horas (ej: 1, 1.5)]");
+        contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
         return;
     }
 
     if (minutos == 0) {
-        contexto.respuestas.responder_a_jugador(
-            contexto.id_jugador,
-            "Uso: /avanzar_dia [horas (ej: 1, 1.5)]");
+        contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
         return;
     }
     mundo.avanzar_minutos(minutos);

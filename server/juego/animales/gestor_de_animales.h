@@ -2,7 +2,6 @@
 #define GESTOR_DE_ANIMALES_H
 
 #include <cstdint>
-#include <iterator>
 #include <map>
 #include <optional>
 #include <utility>
@@ -18,6 +17,15 @@
 
 class GestorDeAnimales {
 private:
+    static constexpr uint8_t HORA_QUIETOS = 19;
+    static constexpr uint8_t HORA_DORMIR = 20;
+    static constexpr int TICKS_DECISION_MIN = 40;
+    static constexpr int TICKS_DECISION_MAX = 100;
+    static constexpr int PROBABILIDAD_QUIETO = 4;
+    static constexpr int PROBABILIDAD_ACCION_MAX = 10;
+    static constexpr int CANTIDAD_DIRECCIONES = 4;
+    static const std::map<Direccion, std::pair<int, int>> DESPLAZAMIENTOS_POR_DIRECCION;
+
     uint32_t siguiente_id = 1;
     Colisiones& colisiones;
     std::map<uint32_t, Vaca> vacas;
@@ -49,41 +57,17 @@ private:
     Vaca* buscar_vaca_en(uint32_t columna, uint32_t fila);
     Gallina* buscar_gallina_en(uint32_t columna, uint32_t fila);
 
-    // Agrega un animal de esa especie en la casilla indicada si entra en el mapa y está libre. El
-    // id solo se gasta si el animal se agregó.
-    template <typename Especie>
-    std::optional<EstadoAnimal> colocar(
-        std::map<uint32_t, Especie>& animales, const Casilla& casilla, uint8_t variante,
-        int ancho_mapa, int alto_mapa) {
-        const uint32_t id = siguiente_id;
-        Especie animal(
-            id,
-            static_cast<uint32_t>(casilla.columna),
-            static_cast<uint32_t>(casilla.fila),
-            variante);
-        const bool entra = casilla.columna + animal.ancho_en_casillas <= ancho_mapa &&
-                           casilla.fila + animal.alto_en_casillas <= alto_mapa;
-        if (!entra || !puede_ubicarse(animal)) {
-            return std::nullopt;
-        }
-        ++siguiente_id;
-        ocupar_colisiones(animal);
-        animales.emplace(id, animal);
-        return estado_de(animal);
-    }
+    bool puede_colocarse_en_mapa(const Animal& animal, int ancho_mapa, int alto_mapa) const;
+    // Agregan un animal en la casilla indicada si entra en el mapa y está libre. El id solo se
+    // gasta si el animal se agregó.
+    std::optional<EstadoAnimal> colocar_vaca(
+        const Casilla& casilla, uint8_t variante, int ancho_mapa, int alto_mapa);
+    std::optional<EstadoAnimal> colocar_gallina(
+        const Casilla& casilla, uint8_t variante, int ancho_mapa, int alto_mapa);
 
-    // Saca de la granja el animal con el id más alto (el que se agregó último) y devuelve su id.
-    template <typename Animales>
-    std::optional<uint32_t> quitar_el_ultimo_de(Animales& animales) {
-        if (animales.empty()) {
-            return std::nullopt;
-        }
-        const auto ultimo = std::prev(animales.end());
-        const uint32_t id = ultimo->first;
-        liberar_colisiones(ultimo->second);
-        animales.erase(ultimo);
-        return id;
-    }
+    // Sacan de la granja el animal con el id más alto de esa especie y devuelven su id.
+    std::optional<uint32_t> quitar_ultima_vaca();
+    std::optional<uint32_t> quitar_ultima_gallina();
 
 public:
     explicit GestorDeAnimales(Colisiones& colisiones_mapa);

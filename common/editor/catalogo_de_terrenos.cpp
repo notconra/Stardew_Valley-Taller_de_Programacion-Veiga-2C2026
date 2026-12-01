@@ -218,47 +218,46 @@ const DefinicionTilesetTMX& CatalogoDeTerrenos::obtener_tileset_sector(SectorAct
     return TILESETS_POR_SECTOR.at(SectorActual::GRANJA);
 }
 
+const std::map<SectorActual, uint32_t>& CatalogoDeTerrenos::obtener_tiles_base_por_sector() {
+    static const std::map<SectorActual, uint32_t> TILES_BASE = {
+        {SectorActual::CAVERNA, TILE_PISO_PIEDRA_CAVERNA},
+        {SectorActual::PUEBLO, TILE_PASTO_URBANO},
+        {SectorActual::MERCADO, TILE_ALFOMBRA_MERCADO},
+        {SectorActual::GRANJA, TILE_TIERRA_BASE}};
+    return TILES_BASE;
+}
+
+const std::map<uint32_t, uint32_t>& CatalogoDeTerrenos::obtener_siguiente_rotacion_tile() {
+    static const std::map<uint32_t, uint32_t> ROTACIONES_TILE = {
+        {TILE_BORDE_CAMINO_NORTE, TILE_BORDE_CAMINO_ESTE},
+        {TILE_BORDE_CAMINO_ESTE, TILE_BORDE_CAMINO_SUR},
+        {TILE_BORDE_CAMINO_SUR, TILE_BORDE_CAMINO_OESTE},
+        {TILE_BORDE_CAMINO_OESTE, TILE_BORDE_CAMINO_NORTE},
+        {TILE_ESQUINA_EXTERIOR_NOROESTE, TILE_ESQUINA_EXTERIOR_NORESTE},
+        {TILE_ESQUINA_EXTERIOR_NORESTE, TILE_ESQUINA_EXTERIOR_SUDESTE},
+        {TILE_ESQUINA_EXTERIOR_SUDESTE, TILE_ESQUINA_EXTERIOR_SUDOESTE},
+        {TILE_ESQUINA_EXTERIOR_SUDOESTE, TILE_ESQUINA_EXTERIOR_NOROESTE},
+        {TILE_ESQUINA_INTERIOR_NOROESTE, TILE_ESQUINA_INTERIOR_NORESTE},
+        {TILE_ESQUINA_INTERIOR_NORESTE, TILE_ESQUINA_INTERIOR_SUDESTE},
+        {TILE_ESQUINA_INTERIOR_SUDESTE, TILE_ESQUINA_INTERIOR_SUDOESTE},
+        {TILE_ESQUINA_INTERIOR_SUDOESTE, TILE_ESQUINA_INTERIOR_NOROESTE}};
+    return ROTACIONES_TILE;
+}
+
 uint32_t CatalogoDeTerrenos::obtener_tile_base(SectorActual sector) {
-    switch (sector) {
-        case SectorActual::CAVERNA:
-            return TILE_PISO_PIEDRA_CAVERNA;
-        case SectorActual::PUEBLO:
-            return TILE_PASTO_URBANO;
-        case SectorActual::MERCADO:
-            return TILE_ALFOMBRA_MERCADO;
-        case SectorActual::GRANJA:
-        default:
-            return TILE_TIERRA_BASE;
+    const auto& tiles_base = obtener_tiles_base_por_sector();
+    auto iterador = tiles_base.find(sector);
+    if (iterador != tiles_base.end()) {
+        return iterador->second;
     }
+    return TILE_TIERRA_BASE;
 }
 
 uint32_t CatalogoDeTerrenos::rotar_tile_terreno(uint32_t id_tile) {
-    switch (id_tile) {
-        case TILE_BORDE_CAMINO_NORTE:
-            return TILE_BORDE_CAMINO_ESTE;
-        case TILE_BORDE_CAMINO_ESTE:
-            return TILE_BORDE_CAMINO_SUR;
-        case TILE_BORDE_CAMINO_SUR:
-            return TILE_BORDE_CAMINO_OESTE;
-        case TILE_BORDE_CAMINO_OESTE:
-            return TILE_BORDE_CAMINO_NORTE;
-        case TILE_ESQUINA_EXTERIOR_NOROESTE:
-            return TILE_ESQUINA_EXTERIOR_NORESTE;
-        case TILE_ESQUINA_EXTERIOR_NORESTE:
-            return TILE_ESQUINA_EXTERIOR_SUDESTE;
-        case TILE_ESQUINA_EXTERIOR_SUDESTE:
-            return TILE_ESQUINA_EXTERIOR_SUDOESTE;
-        case TILE_ESQUINA_EXTERIOR_SUDOESTE:
-            return TILE_ESQUINA_EXTERIOR_NOROESTE;
-        case TILE_ESQUINA_INTERIOR_NOROESTE:
-            return TILE_ESQUINA_INTERIOR_NORESTE;
-        case TILE_ESQUINA_INTERIOR_NORESTE:
-            return TILE_ESQUINA_INTERIOR_SUDESTE;
-        case TILE_ESQUINA_INTERIOR_SUDESTE:
-            return TILE_ESQUINA_INTERIOR_SUDOESTE;
-        case TILE_ESQUINA_INTERIOR_SUDOESTE:
-            return TILE_ESQUINA_INTERIOR_NOROESTE;
-        default:
-            return id_tile;
+    const auto& rotaciones = obtener_siguiente_rotacion_tile();
+    auto iterador = rotaciones.find(id_tile);
+    if (iterador != rotaciones.end()) {
+        return iterador->second;
     }
+    return id_tile;
 }

@@ -14,6 +14,14 @@ bool ComandoEnergia::reconoce(const std::string& palabra_clave) const {
     return palabra_clave == "energia";
 }
 
+std::string ComandoEnergia::uso() const {
+    return "/energia (0 a 65535)";
+}
+
+std::string ComandoEnergia::descripcion() const {
+    return "fija tu energia actual.";
+}
+
 bool ComandoEnergia::parsear_cantidad_no_negativa(const std::string& texto, int& resultado) const {
     if (texto.empty()) {
         return false;
@@ -43,9 +51,7 @@ bool ComandoEnergia::parsear_cantidad_no_negativa(const std::string& texto, int&
 
 void ComandoEnergia::ejecutar(const ContextoDeComandoDeChat& contexto) {
     if (contexto.argumentos.empty()) {
-        contexto.respuestas.responder_a_jugador(
-            contexto.id_jugador,
-            "Uso: /energia <cantidad> (entre 0 y 65535)");
+        contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
         return;
     }
 

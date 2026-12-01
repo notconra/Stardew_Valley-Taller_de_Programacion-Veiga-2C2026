@@ -8,11 +8,12 @@
 #include <QLabel>
 #include <QMainWindow>
 #include <QScrollArea>
-#include <deque>
+#include <QString>
 #include <string>
 
 #include "catalogo_de_terrenos.h"
 #include "definicion_de_mundo.h"
+#include "historial_de_mundo.h"
 #include "lienzo_de_edicion.h"
 #include "paleta_de_herramientas.h"
 #include "panel_de_validacion.h"
@@ -22,9 +23,7 @@ class VentanaPrincipalEditor : public QMainWindow {
 
 private:
     DefinicionDeMundo mundo_actual;
-    DefinicionDeMundo estado_actual_respaldo;
-    std::deque<DefinicionDeMundo> historial_deshacer;
-    std::deque<DefinicionDeMundo> historial_rehacer;
+    HistorialDeMundo historial;
     std::string ruta_archivo_actual;
     bool hay_cambios_sin_guardar;
 
@@ -56,10 +55,13 @@ private:
     void actualizar_etiqueta_nombre_mundo();
     void actualizar_etiqueta_zoom();
     void ajustar_ancho_paneles();
+    void ajustar_zoom(int delta_px);
     void marcar_cambios_sin_guardar();
     void registrar_estado_en_historial();
-    void limpiar_historial();
     void actualizar_acciones_historial();
+    void aplicar_cambio_de_historial(bool aplicado, const QString& mensaje_estado);
+    void establecer_mundo_cargado(
+        DefinicionDeMundo mundo, const std::string& ruta, const QString& mensaje_estado);
     bool confirmar_descartar_cambios_si_es_necesario();
     bool validar_antes_de_guardar();
     bool guardar_en_ruta(const std::string& ruta_destino, const std::string& nombre_mundo);
@@ -81,7 +83,7 @@ private slots:
     void actualizar_coordenadas(int columna, int fila);
     void ejecutar_validacion();
     void abrir_dialogo_redimensionar();
-    void generar_muro_perimetral_granja();
+    void generar_perimetro_sector_activo();
 
 public:
     explicit VentanaPrincipalEditor(QWidget* padre = nullptr);

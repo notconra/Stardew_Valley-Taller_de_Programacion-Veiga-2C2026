@@ -13,6 +13,14 @@ bool ComandoLluvia::reconoce(const std::string& palabra_clave) const {
     return palabra_clave == "lluvia";
 }
 
+std::string ComandoLluvia::uso() const {
+    return "/lluvia (si, no)";
+}
+
+std::string ComandoLluvia::descripcion() const {
+    return "activa, desactiva o alterna lluvia.";
+}
+
 void ComandoLluvia::ejecutar(const ContextoDeComandoDeChat& contexto) {
     std::string opcion = contexto.argumentos.empty() ? "" : contexto.argumentos[0];
     std::transform(opcion.begin(), opcion.end(), opcion.begin(), [](unsigned char c) {
@@ -27,11 +35,12 @@ void ComandoLluvia::ejecutar(const ContextoDeComandoDeChat& contexto) {
     } else if (opcion == "no" || opcion == "off") {
         llueve = false;
     } else {
-        contexto.respuestas.responder_a_jugador(contexto.id_jugador, "Uso: /lluvia [si | no]");
+        contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
         return;
     }
 
     mundo.cambiar_lluvia(llueve);
     contexto.respuestas.responder_a_jugador(
-        contexto.id_jugador, llueve ? "Empezo a llover." : "Paro de llover.");
+        contexto.id_jugador,
+        llueve ? "Empezo a llover." : "Paro de llover.");
 }
