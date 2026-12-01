@@ -88,8 +88,7 @@ const DATOS={
   ]
 };
 const $=q=>document.querySelector(q);
-// 'Ver el código' desactivado por ahora: para activarlo, sacar las // de la linea de abajo
-// if(DATOS.repo)$('#repo').href=DATOS.repo;
+if(DATOS.repo)$('#repo').href=DATOS.repo;
 if(DATOS.documentacionTecnica)$('#doc-tecnica').href=DATOS.documentacionTecnica;
 if(DATOS.manualProyecto)$('#manual-proyecto').href=DATOS.manualProyecto;
 if(DATOS.descarga)$('#descargar').href=DATOS.descarga;
