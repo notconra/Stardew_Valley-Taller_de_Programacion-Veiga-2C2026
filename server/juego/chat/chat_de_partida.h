@@ -70,6 +70,8 @@ public:
     // hilo. Si lo que escribe el jugador no coincide con ningún comando, recibe un aviso.
     void agregar_comando(std::unique_ptr<ComandoDeChat> comando);
 
+    const std::vector<std::unique_ptr<ComandoDeChat>>& comandos_registrados() const;
+
     // Implementación de RespuestasDeChat para los comandos.
     void responder_a_jugador(uint32_t id_jugador, const std::string& texto) override;
 };

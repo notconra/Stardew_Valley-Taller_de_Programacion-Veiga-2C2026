@@ -22,6 +22,8 @@ public:
     ComandoSemillas(Mundo& mundo, const CatalogoDeCultivos& cultivos);
 
     bool reconoce(const std::string& palabra_clave) const override;
+    std::string uso() const override;
+    std::string descripcion() const override;
     void ejecutar(const ContextoDeComandoDeChat& contexto) override;
 };
 

@@ -44,6 +44,10 @@ void ChatDePartida::agregar_comando(std::unique_ptr<ComandoDeChat> comando) {
     }
 }
 
+const std::vector<std::unique_ptr<ComandoDeChat>>& ChatDePartida::comandos_registrados() const {
+    return comandos;
+}
+
 void ChatDePartida::recibir(uint32_t id_jugador, const EnviarMensajeDeChat& mensaje) {
     auto emisor = jugadores.find(id_jugador);
     if (emisor == jugadores.end()) {
@@ -74,11 +78,11 @@ void ChatDePartida::recibir(uint32_t id_jugador, const EnviarMensajeDeChat& mens
                                        ? std::string()
                                        : sin_espacios_extremos(texto.substr(separador + 1));
         if (destinatario.empty()) {
-            enviar_sistema(id_jugador, "Escribe el nombre del jugador después de la arroba.");
+            enviar_sistema(id_jugador, "Escribe el nombre del jugador despues de la arroba.");
             return;
         }
         if (cuerpo.empty()) {
-            enviar_sistema(id_jugador, "Escribe un mensaje después del nombre del jugador.");
+            enviar_sistema(id_jugador, "Escribe un mensaje despues del nombre del jugador.");
             return;
         }
         enviar_privado(id_jugador, emisor->second, destinatario, cuerpo);
@@ -128,7 +132,7 @@ void ChatDePartida::ejecutar_comando(
     uint32_t id_jugador, const JugadorEnChat& emisor, const std::string& texto) {
     std::vector<std::string> partes = separar_argumentos(texto.substr(1));
     if (partes.empty()) {
-        enviar_sistema(id_jugador, "Falta el nombre del comando después de la barra.");
+        enviar_sistema(id_jugador, "Falta el nombre del comando despues de la barra.");
         return;
     }
 
@@ -148,7 +152,9 @@ void ChatDePartida::ejecutar_comando(
         return;
     }
 
-    enviar_sistema(id_jugador, "Comando desconocido: /" + palabra_clave + ".");
+    enviar_sistema(
+        id_jugador,
+        "Comando desconocido: /" + palabra_clave + ". Usa /ayuda para ver los comandos.");
 }
 
 JugadoresEnChat::const_iterator ChatDePartida::buscar_por_nombre(

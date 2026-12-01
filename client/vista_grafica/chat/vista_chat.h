@@ -32,6 +32,7 @@ struct PiezaChat {
     SDL_Color color{255, 255, 255, 255};
     int ancho = 0;  // una imagen se dibuja de "ancho" x "ancho"
     int alto = 0;
+    bool salto_de_linea = false;
 };
 
 // Una línea mide lo que mide su pieza más alta.
@@ -145,6 +146,7 @@ private:
     void recalcular_lineas_de_entrada();
 
     // El historial se mide en píxeles porque los mensajes con emotes son más altos.
+    std::vector<const LineaChat*> todas_las_lineas() const;
     size_t desplazamiento_maximo(int alto_disponible) const;
     size_t desplazamiento_efectivo(int alto_disponible) const;
     size_t fin_de_la_ventana_de_mensajes(int alto_disponible) const;
@@ -174,8 +176,6 @@ private:
     void dibujar_boton_de_apertura(SDL_Renderer* renderer, const DisposicionChat& d) const;
     void dibujar_encabezado(SDL_Renderer* renderer, const DisposicionChat& d) const;
     void dibujar_mensajes(SDL_Renderer* renderer, const DisposicionChat& d) const;
-    void dibujar_mensaje(
-        SDL_Renderer* renderer, const TextoEnvueltoChat& mensaje, int x, int y) const;
     void dibujar_boton_ir_al_final(SDL_Renderer* renderer, const DisposicionChat& d) const;
     void dibujar_entrada(SDL_Renderer* renderer, const DisposicionChat& d) const;
     void dibujar_menu_de_emojis(SDL_Renderer* renderer, const DisposicionChat& d) const;

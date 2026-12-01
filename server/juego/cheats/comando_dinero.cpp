@@ -13,6 +13,14 @@ bool ComandoDinero::reconoce(const std::string& palabra_clave) const {
     return palabra_clave == "dinero";
 }
 
+std::string ComandoDinero::uso() const {
+    return "/dinero (saldo, recibir N, gastar N)";
+}
+
+std::string ComandoDinero::descripcion() const {
+    return "consulta o modifica oro.";
+}
+
 bool ComandoDinero::parsear_cantidad_positiva(const std::string& texto, uint32_t& resultado) const {
     if (texto.empty()) {
         return false;
@@ -65,7 +73,7 @@ void ComandoDinero::sumar_dinero(const ContextoDeComandoDeChat& contexto) const 
     if (contexto.argumentos.size() < CANTIDAD_ARGUMENTOS_CON_VALOR) {
         contexto.respuestas.responder_a_jugador(
             contexto.id_jugador,
-            "Uso: /dinero recibir <cantidad>");
+            "Uso: /dinero recibir (cantidad)");
         return;
     }
 
@@ -95,7 +103,7 @@ void ComandoDinero::gastar_dinero(const ContextoDeComandoDeChat& contexto) const
     if (contexto.argumentos.size() < CANTIDAD_ARGUMENTOS_CON_VALOR) {
         contexto.respuestas.responder_a_jugador(
             contexto.id_jugador,
-            "Uso: /dinero gastar <cantidad>");
+            "Uso: /dinero gastar (cantidad)");
         return;
     }
 
@@ -124,7 +132,5 @@ void ComandoDinero::gastar_dinero(const ContextoDeComandoDeChat& contexto) const
 }
 
 void ComandoDinero::mostrar_ayuda(const ContextoDeComandoDeChat& contexto) const {
-    contexto.respuestas.responder_a_jugador(
-        contexto.id_jugador,
-        "Uso: /dinero [saldo | recibir <cantidad> | gastar <cantidad>]");
+    contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
 }

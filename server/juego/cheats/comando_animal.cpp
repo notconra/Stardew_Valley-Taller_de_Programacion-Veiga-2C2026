@@ -11,11 +11,17 @@ bool ComandoAnimal::reconoce(const std::string& palabra_clave) const {
     return palabra_clave == "animal";
 }
 
+std::string ComandoAnimal::uso() const {
+    return "/animal (vaca, gallina, estado)";
+}
+
+std::string ComandoAnimal::descripcion() const {
+    return "agrega animal o muestra estado.";
+}
+
 void ComandoAnimal::ejecutar(const ContextoDeComandoDeChat& contexto) {
     if (contexto.argumentos.empty()) {
-        contexto.respuestas.responder_a_jugador(
-            contexto.id_jugador,
-            "Uso: /animal vaca | /animal gallina | /animal estado");
+        contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
         return;
     }
     std::string subcomando = contexto.argumentos[0];
@@ -46,6 +52,6 @@ void ComandoAnimal::ejecutar(const ContextoDeComandoDeChat& contexto) {
     } else {
         contexto.respuestas.responder_a_jugador(
             contexto.id_jugador,
-            "Subcomando desconocido. Usa vaca, gallina o estado.");
+            "Subcomando desconocido. " + mensaje_de_uso());
     }
 }

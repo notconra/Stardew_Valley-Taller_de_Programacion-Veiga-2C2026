@@ -14,6 +14,14 @@ bool ComandoVida::reconoce(const std::string& palabra_clave) const {
     return palabra_clave == "vida";
 }
 
+std::string ComandoVida::uso() const {
+    return "/vida (0 a 65535)";
+}
+
+std::string ComandoVida::descripcion() const {
+    return "fija tu vida actual.";
+}
+
 bool ComandoVida::parsear_cantidad_no_negativa(const std::string& texto, int& resultado) const {
     if (texto.empty()) {
         return false;
@@ -43,9 +51,7 @@ bool ComandoVida::parsear_cantidad_no_negativa(const std::string& texto, int& re
 
 void ComandoVida::ejecutar(const ContextoDeComandoDeChat& contexto) {
     if (contexto.argumentos.empty()) {
-        contexto.respuestas.responder_a_jugador(
-            contexto.id_jugador,
-            "Uso: /vida <cantidad> (entre 0 y 65535)");
+        contexto.respuestas.responder_a_jugador(contexto.id_jugador, mensaje_de_uso());
         return;
     }
 
