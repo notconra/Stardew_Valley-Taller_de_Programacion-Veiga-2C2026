@@ -2,21 +2,22 @@
 #define PANTALLAPRINCIPAL_H
 
 #include <QKeyEvent>
-#include <QLabel>
 #include <QMainWindow>
 #include <QPaintEvent>
 #include <QPixmap>
-#include <QSlider>
+#include <QString>
 #include <QTimer>
+#include <functional>
 #include <memory>
-#include <random>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "../configuracion/configuracion_cliente_datos.h"
 #include "../red/conexion_con_servidor.h"
 #include "botones_menu.h"
 #include "compositor_personaje.h"
+#include "editor_de_personaje.h"
 #include "fondo_animado.h"
 #include "tarjeta_partida.h"
 
@@ -44,42 +45,53 @@ private slots:
     void preparar_retomar_partida();
     void preparar_unirse_partida();
 
-    void volver_al_menu();
     void confirmar_personaje();
     void seleccionar_partida(const QString& codigo_partida);
     void ejecutar_partida(const QString& codigo_partida);
     void eliminar_partida(const QString& codigo_partida);
     void actualizar_animacion();
-    void randomizar_personaje();
-    void actualizar_color_ojos();
-    void actualizar_color_pelo();
-    void actualizar_color_pantalon();
     // Le pide al servidor sus mundos del editor y deja elegir uno.
     void seleccionar_mundo();
     void restablecer_mundo();
 
 private:
+    static constexpr const char* RUTA_FUENTE_STARDEW =
+        "Assets/Fonts/stardew-valley.ttf/stardew-valley.ttf";
+    static constexpr const char* RUTA_FUENTE_DIALOGO = "Assets/fuentes/Stardew_Valley_Dialogue.ttf";
+    static constexpr const char* RUTA_LOGO = "Assets/LooseSprites/logo.png";
+    static constexpr const char* MUNDO_ESTANDAR = "Mundo Estandar";
+
+    static constexpr int ANCHO_MINIMO_VENTANA = 800;
+    static constexpr int ALTO_MINIMO_VENTANA = 600;
+    static constexpr int ANCHO_INICIAL_VENTANA = 1024;
+    static constexpr int ALTO_INICIAL_VENTANA = 768;
+    static constexpr int LIMITE_TAMANO_QT = 16777215;
+    static constexpr int ANCHO_LOGO_ESCALADO = 660;
+    static constexpr int ALTO_LOGO_ESCALADO = 363;
+    static constexpr int ANCHO_MARCO_RETOMAR = 880;
+    static constexpr int ALTO_MARCO_RETOMAR = 452;
+    static constexpr int ANCHO_SCROLLBAR = 24;
+    static constexpr int INTERVALO_ANIMACION_MS = 33;
+    static constexpr size_t MAX_PARTIDAS_VISIBLES_SIN_SCROLL = 4;
+    static constexpr int PASO_SCROLL_POR_TARJETA = 108;
+
     std::unique_ptr<Ui::PantallaPrincipal> ui;
+
+    void conectar_senales_menu();
     void configurar_ventana();
+    ControlesPersonaje recopilar_controles_personaje() const;
+    void volver_al_menu();
     void vaciar_tarjetas_partidas();
     void actualizar_seleccion_tarjetas();
     void configurar_formulario_granja(bool visible);
-    void inicializar_selectores_personaje();
-    void sincronizar_sliders_desde_colores();
-    void sincronizar_canal_slider(QSlider* slider, QLabel* etiqueta_valor, int valor);
-    ColorRGB convertir_hsv_a_rgb(
-        int matiz_porcentaje, int saturacion_porcentaje, int luminosidad_porcentaje) const;
-    ColorRGB leer_color_desde_sliders(
-        const QSlider* slider_matiz, const QSlider* slider_saturacion,
-        const QSlider* slider_luminosidad, QLabel* etiqueta_matiz, QLabel* etiqueta_saturacion,
-        QLabel* etiqueta_luminosidad);
-    void actualizar_previsualizacion_personaje();
-    ConfiguracionJugador obtener_configuracion_actual() const;
     void llenar_lista_partidas(const ListaPartidas& lista);
     bool procesar_evento_ingreso(const EventoServidor& evento);
+    bool esperar_respuesta_o_error(
+        const char* contexto_error,
+        const std::function<bool(const EventoServidor&)>& manejar_evento);
     QString describir_error(const ErrorServidor& error) const;
-    void mostrar_mensaje_stardew(const QString& mensaje);
-    static QString normalizar_texto_stardew(const QString& texto);
+
+    static const std::unordered_map<CodigoError, QString>& obtener_mensajes_error();
 
     ConexionConServidor& conexion;
     EntradaExitosaAPartida& partida_actual;
@@ -90,17 +102,8 @@ private:
     std::vector<TarjetaPartida*> tarjetas_partidas;
     ConfiguracionJugador& configuracion_jugador;
     CompositorPersonaje compositor_personaje;
-    int indice_piel_seleccionada = 0;
-    int indice_pelo_seleccionado = 0;
-    int indice_remera_seleccionado = 0;
-    int indice_tipo_pantalon_seleccionado = 0;
-    int indice_sombrero_seleccionado = -1;
-    ColorRGB color_ojos_actual = {104, 43, 15};
-    ColorRGB color_pelo_actual = {193, 90, 33};
-    ColorRGB color_pantalon_actual = {45, 60, 140};
-    bool es_personaje_femenino = false;
+    EditorDePersonaje editor_personaje;
     QString mundo_personalizado;  // nombre de un mundo del servidor, vacío para el estándar
-    std::mt19937 generador_azar{std::random_device{}()};
 
     FondoAnimado fondo_animado;
     BotonesMenu botones_menu;
