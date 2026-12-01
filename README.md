@@ -45,7 +45,6 @@ Para desinstalar:
 ```bash
 make deps
 make build
-cmake --build build --target editor
 ```
 
 Para correr los tests:
@@ -176,7 +175,7 @@ Las imágenes, los mapas, los sonidos y las fuentes son los del Stardew Valley o
 ## Integrantes
 
 - Barletta Brenda
-- Docampo Daniel
+- Docampo Torrico Daniel Rodolfo
 - Garcia Palau Conrado
 - Vezzulla Juan Mateo
 
