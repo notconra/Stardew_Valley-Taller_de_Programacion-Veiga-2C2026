@@ -340,7 +340,7 @@ bool LienzoDeEdicion::esta_pintando_con_mouse() const {
 void LienzoDeEdicion::paintEvent(QPaintEvent* evento) {
     (void)evento;
     QPainter pintor(this);
-    EstadoPreviewLienzo estado;
+    EstadoPrevisualizacionLienzo estado;
     estado.sector = sector_actual;
     estado.tamano_casilla_px = tamano_casilla_px;
     estado.margen_visible = obtener_margen_visible();
@@ -349,13 +349,13 @@ void LienzoDeEdicion::paintEvent(QPaintEvent* evento) {
     estado.entidad_a_colocar = entidad_a_colocar;
     estado.estampa_a_colocar = estampa_a_colocar;
     estado.orientacion_entidad_a_colocar = orientacion_entidad_a_colocar;
-    estado.identificador_entidad_seleccionada = identificador_entidad_seleccionada;
+    estado.id_entidad_seleccionada = identificador_entidad_seleccionada;
     estado.arrastrando_entidad = arrastrando_entidad;
     estado.columna_arrastre_actual = columna_arrastre_actual;
     estado.fila_arrastre_actual = fila_arrastre_actual;
-    estado.hover_activo = hover_activo;
-    estado.columna_hover = columna_hover;
-    estado.fila_hover = fila_hover;
+    estado.cursor_activo = hover_activo;
+    estado.columna_cursor = columna_hover;
+    estado.fila_cursor = fila_hover;
 
     renderizador.renderizar(pintor, rect(), mapa_actual, estado);
 }
