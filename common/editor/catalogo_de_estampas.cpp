@@ -1,5 +1,6 @@
 #include "catalogo_de_estampas.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <map>
@@ -244,14 +245,22 @@ CatalogoDeEstampas::obtener_estampas_por_sector() {
     return ESTAMPAS_POR_SECTOR;
 }
 
-const DefinicionEstampa& CatalogoDeEstampas::obtener_estampa(TipoEstampa tipo) {
+const DefinicionEstampa* CatalogoDeEstampas::buscar_estampa(TipoEstampa tipo) {
     const auto& mapa = obtener_mapa_estampas();
     auto iterador = mapa.find(tipo);
     if (iterador == mapa.end()) {
+        return nullptr;
+    }
+    return &iterador->second;
+}
+
+const DefinicionEstampa& CatalogoDeEstampas::obtener_estampa(TipoEstampa tipo) {
+    const DefinicionEstampa* estampa = buscar_estampa(tipo);
+    if (estampa == nullptr) {
         throw std::runtime_error(
             "El tipo de estampa solicitado no se encuentra registrado en el catalogo.");
     }
-    return iterador->second;
+    return *estampa;
 }
 
 const std::vector<DefinicionEstampa>& CatalogoDeEstampas::listar_estampas_por_sector(
@@ -265,90 +274,46 @@ const std::vector<DefinicionEstampa>& CatalogoDeEstampas::listar_estampas_por_se
     return VACIO;
 }
 
+const std::map<TipoEstampa, TipoEstampa>& CatalogoDeEstampas::obtener_siguiente_rotacion() {
+    static const std::map<TipoEstampa, TipoEstampa> SIGUIENTE_ROTACION = {
+        {TipoEstampa::CAMINO_RECTO_HORIZONTAL, TipoEstampa::CAMINO_RECTO_VERTICAL},
+        {TipoEstampa::CAMINO_RECTO_VERTICAL, TipoEstampa::CAMINO_RECTO_HORIZONTAL},
+        {TipoEstampa::CAMINO_UNION_T_NORTE, TipoEstampa::CAMINO_UNION_T_ESTE},
+        {TipoEstampa::CAMINO_UNION_T_ESTE, TipoEstampa::CAMINO_UNION_T_SUR},
+        {TipoEstampa::CAMINO_UNION_T_SUR, TipoEstampa::CAMINO_UNION_T_OESTE},
+        {TipoEstampa::CAMINO_UNION_T_OESTE, TipoEstampa::CAMINO_UNION_T_NORTE},
+        {TipoEstampa::CAMINO_ESQUINA_NOROESTE, TipoEstampa::CAMINO_ESQUINA_NORESTE},
+        {TipoEstampa::CAMINO_ESQUINA_NORESTE, TipoEstampa::CAMINO_ESQUINA_SUDESTE},
+        {TipoEstampa::CAMINO_ESQUINA_SUDESTE, TipoEstampa::CAMINO_ESQUINA_SUDOESTE},
+        {TipoEstampa::CAMINO_ESQUINA_SUDOESTE, TipoEstampa::CAMINO_ESQUINA_NOROESTE},
+        {TipoEstampa::MERCADO_MOSTRADOR_IZQUIERDO, TipoEstampa::MERCADO_MOSTRADOR_DERECHO},
+        {TipoEstampa::MERCADO_MOSTRADOR_DERECHO, TipoEstampa::MERCADO_MOSTRADOR_IZQUIERDO},
+        {TipoEstampa::MERCADO_PUESTO_IZQUIERDO, TipoEstampa::MERCADO_PUESTO_DERECHO},
+        {TipoEstampa::MERCADO_PUESTO_DERECHO, TipoEstampa::MERCADO_PUESTO_IZQUIERDO},
+        {TipoEstampa::MERCADO_ESTANTERIA_IZQUIERDA, TipoEstampa::MERCADO_ESTANTERIA_DERECHA},
+        {TipoEstampa::MERCADO_ESTANTERIA_DERECHA, TipoEstampa::MERCADO_ESTANTERIA_IZQUIERDA},
+        {TipoEstampa::CAVERNA_VIA_HORIZONTAL, TipoEstampa::CAVERNA_VIA_VERTICAL},
+        {TipoEstampa::CAVERNA_VIA_VERTICAL, TipoEstampa::CAVERNA_VIA_HORIZONTAL}};
+    return SIGUIENTE_ROTACION;
+}
+
 TipoEstampa CatalogoDeEstampas::rotar_estampa(TipoEstampa tipo) {
-    switch (tipo) {
-        case TipoEstampa::CAMINO_RECTO_HORIZONTAL:
-            return TipoEstampa::CAMINO_RECTO_VERTICAL;
-        case TipoEstampa::CAMINO_RECTO_VERTICAL:
-            return TipoEstampa::CAMINO_RECTO_HORIZONTAL;
-        case TipoEstampa::CAMINO_UNION_T_NORTE:
-            return TipoEstampa::CAMINO_UNION_T_ESTE;
-        case TipoEstampa::CAMINO_UNION_T_ESTE:
-            return TipoEstampa::CAMINO_UNION_T_SUR;
-        case TipoEstampa::CAMINO_UNION_T_SUR:
-            return TipoEstampa::CAMINO_UNION_T_OESTE;
-        case TipoEstampa::CAMINO_UNION_T_OESTE:
-            return TipoEstampa::CAMINO_UNION_T_NORTE;
-        case TipoEstampa::CAMINO_ESQUINA_NOROESTE:
-            return TipoEstampa::CAMINO_ESQUINA_NORESTE;
-        case TipoEstampa::CAMINO_ESQUINA_NORESTE:
-            return TipoEstampa::CAMINO_ESQUINA_SUDESTE;
-        case TipoEstampa::CAMINO_ESQUINA_SUDESTE:
-            return TipoEstampa::CAMINO_ESQUINA_SUDOESTE;
-        case TipoEstampa::CAMINO_ESQUINA_SUDOESTE:
-            return TipoEstampa::CAMINO_ESQUINA_NOROESTE;
-        case TipoEstampa::MERCADO_MOSTRADOR_IZQUIERDO:
-            return TipoEstampa::MERCADO_MOSTRADOR_DERECHO;
-        case TipoEstampa::MERCADO_MOSTRADOR_DERECHO:
-            return TipoEstampa::MERCADO_MOSTRADOR_IZQUIERDO;
-        case TipoEstampa::MERCADO_PUESTO_IZQUIERDO:
-            return TipoEstampa::MERCADO_PUESTO_DERECHO;
-        case TipoEstampa::MERCADO_PUESTO_DERECHO:
-            return TipoEstampa::MERCADO_PUESTO_IZQUIERDO;
-        case TipoEstampa::MERCADO_ESTANTERIA_IZQUIERDA:
-            return TipoEstampa::MERCADO_ESTANTERIA_DERECHA;
-        case TipoEstampa::MERCADO_ESTANTERIA_DERECHA:
-            return TipoEstampa::MERCADO_ESTANTERIA_IZQUIERDA;
-        case TipoEstampa::CAVERNA_VIA_HORIZONTAL:
-            return TipoEstampa::CAVERNA_VIA_VERTICAL;
-        case TipoEstampa::CAVERNA_VIA_VERTICAL:
-            return TipoEstampa::CAVERNA_VIA_HORIZONTAL;
-        default:
-            return tipo;
+    const auto& rotaciones = obtener_siguiente_rotacion();
+    auto iterador = rotaciones.find(tipo);
+    if (iterador != rotaciones.end()) {
+        return iterador->second;
     }
+    return tipo;
 }
 
 bool CatalogoDeEstampas::es_tile_de_estanque(uint32_t identificador_tile) {
-    switch (identificador_tile) {
-        case TILE_AGUA_ESTANQUE:
-        case TILE_AGUA_NENUFAR:
-        case TILE_AGUA_ONDAS:
-        case TILE_AGUA_ROCA:
-        case TILE_AGUA_PROFUNDA_NOROESTE:
-        case TILE_AGUA_PROFUNDA_NORTE:
-        case TILE_AGUA_PROFUNDA_NORESTE:
-        case TILE_AGUA_PROFUNDA_OESTE:
-        case TILE_AGUA_PROFUNDA_SOMBRA:
-        case TILE_AGUA_PROFUNDA_ESTE:
-        case TILE_AGUA_PROFUNDA_SUR:
-        case TILE_AGUA_BORDE_ESTE:
-        case TILE_AGUA_BORDE_SUR:
-        case TILE_AGUA_FONDO:
-            return true;
-        default:
-            return false;
-    }
+    return std::find(TILES_ESTANQUE.begin(), TILES_ESTANQUE.end(), identificador_tile) !=
+           TILES_ESTANQUE.end();
 }
 
 bool CatalogoDeEstampas::es_estampa_decorativa(TipoEstampa tipo) {
-    switch (tipo) {
-        case TipoEstampa::FAROLA_URBANA:
-        case TipoEstampa::MERCADO_MESA_FRUTAS:
-        case TipoEstampa::MERCADO_MOSTRADOR_IZQUIERDO:
-        case TipoEstampa::MERCADO_MOSTRADOR_DERECHO:
-        case TipoEstampa::MERCADO_PUESTO_IZQUIERDO:
-        case TipoEstampa::MERCADO_PUESTO_DERECHO:
-        case TipoEstampa::MERCADO_ESTANTERIA_IZQUIERDA:
-        case TipoEstampa::MERCADO_ESTANTERIA_DERECHA:
-        case TipoEstampa::MERCADO_PLANTA_MACETA:
-        case TipoEstampa::CAVERNA_POZO_AGUA:
-        case TipoEstampa::CAVERNA_CARTEL_PELIGRO:
-        case TipoEstampa::CAVERNA_VAGONETA_CARBON:
-        case TipoEstampa::CAVERNA_MESA_Y_BARRIL:
-            return true;
-        default:
-            return false;
-    }
+    return std::find(ESTAMPAS_DECORATIVAS.begin(), ESTAMPAS_DECORATIVAS.end(), tipo) !=
+           ESTAMPAS_DECORATIVAS.end();
 }
 
 uint32_t CatalogoDeEstampas::obtener_tile_suelo_cueva(int fila_local, int columna_local) {

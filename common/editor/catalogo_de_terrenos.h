@@ -2,6 +2,7 @@
 #define CATALOGO_DE_TERRENOS_H
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,10 @@ struct DefinicionTile {
 };
 
 class CatalogoDeTerrenos {
+private:
+    static const std::map<SectorActual, uint32_t>& obtener_tiles_base_por_sector();
+    static const std::map<uint32_t, uint32_t>& obtener_siguiente_rotacion_tile();
+
 public:
     static constexpr int ANCHO_TILE_PIXELES = 16;
     static constexpr int ALTO_TILE_PIXELES = 16;

@@ -3,6 +3,7 @@
 #include <map>
 #include <string>
 
+#include "gestor_de_entidades.h"
 #include "tipo_entidad.h"
 
 struct DimensionesEntidad {
@@ -78,13 +79,5 @@ void ConfiguracionEntidadesEditor::consultar_dimensiones_por_defecto(
 }
 
 bool ConfiguracionEntidadesEditor::es_puesto_comerciante(TipoEntidad entidad) {
-    switch (entidad) {
-        case TipoEntidad::PUESTO_MARNIE:
-        case TipoEntidad::PUESTO_CLINT:
-        case TipoEntidad::PUESTO_PIERRE:
-        case TipoEntidad::PUESTO_ROBIN:
-            return true;
-        default:
-            return false;
-    }
+    return GestorDeEntidades::es_puesto_comerciante(entidad);
 }
