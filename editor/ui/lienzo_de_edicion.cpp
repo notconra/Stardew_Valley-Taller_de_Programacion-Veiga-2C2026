@@ -20,39 +20,6 @@
 #include "tipo_entidad.h"
 #include "tipo_herramienta_editor.h"
 
-LienzoDeEdicion::GuardExpansionCaverna::GuardExpansionCaverna(
-    MapaEditable* mapa_objetivo, bool fue_expandido, int columnas_izquierda, int filas_arriba,
-    std::optional<MapaEditable> mapa_respaldo)
-    : mapa(mapa_objetivo),
-      expandido(fue_expandido),
-      agregar_izquierda(columnas_izquierda),
-      agregar_arriba(filas_arriba),
-      respaldo(std::move(mapa_respaldo)),
-      confirmado(false) {
-}
-
-LienzoDeEdicion::GuardExpansionCaverna::~GuardExpansionCaverna() {
-    if (!confirmado && mapa != nullptr && respaldo.has_value()) {
-        *mapa = std::move(*respaldo);
-    }
-}
-
-bool LienzoDeEdicion::GuardExpansionCaverna::fue_expandido() const {
-    return expandido;
-}
-
-int LienzoDeEdicion::GuardExpansionCaverna::columnas_agregadas_izquierda() const {
-    return agregar_izquierda;
-}
-
-int LienzoDeEdicion::GuardExpansionCaverna::filas_agregadas_arriba() const {
-    return agregar_arriba;
-}
-
-void LienzoDeEdicion::GuardExpansionCaverna::confirmar() {
-    confirmado = true;
-}
-
 uint8_t LienzoDeEdicion::obtener_propiedades_suelo_por_defecto(
     SectorActual sector, bool para_estampa) {
     if (sector == SectorActual::GRANJA) {
@@ -247,7 +214,7 @@ bool LienzoDeEdicion::calcular_expansion_caverna(
     return agregar_izquierda > 0 || agregar_arriba > 0 || agregar_derecha > 0 || agregar_abajo > 0;
 }
 
-LienzoDeEdicion::GuardExpansionCaverna LienzoDeEdicion::preparar_expansion_caverna(
+RespaldoExpansionCaverna LienzoDeEdicion::preparar_expansion_caverna(
     int& columna, int& fila, int ancho, int alto, bool guardar_respaldo) {
     int agregar_izquierda = 0;
     int agregar_arriba = 0;
@@ -263,7 +230,7 @@ LienzoDeEdicion::GuardExpansionCaverna LienzoDeEdicion::preparar_expansion_caver
         agregar_derecha,
         agregar_abajo);
     if (!necesita_expansion || mapa_actual == nullptr) {
-        return GuardExpansionCaverna(nullptr, false, 0, 0, std::nullopt);
+        return RespaldoExpansionCaverna(nullptr, false, 0, 0, std::nullopt);
     }
 
     std::optional<MapaEditable> respaldo;
@@ -279,7 +246,7 @@ LienzoDeEdicion::GuardExpansionCaverna LienzoDeEdicion::preparar_expansion_caver
         PropiedadDeCasilla::BLOQUEA);
     columna += agregar_izquierda;
     fila += agregar_arriba;
-    return GuardExpansionCaverna(
+    return RespaldoExpansionCaverna(
         mapa_actual,
         true,
         agregar_izquierda,
@@ -287,7 +254,7 @@ LienzoDeEdicion::GuardExpansionCaverna LienzoDeEdicion::preparar_expansion_caver
         std::move(respaldo));
 }
 
-void LienzoDeEdicion::confirmar_expansion_caverna(GuardExpansionCaverna& expansion) {
+void LienzoDeEdicion::confirmar_expansion_caverna(RespaldoExpansionCaverna& expansion) {
     expansion.confirmar();
     if (!expansion.fue_expandido()) {
         return;
@@ -387,7 +354,7 @@ void LienzoDeEdicion::pintar_casilla_en_posicion(int columna, int fila) {
     if (mapa_actual == nullptr) {
         return;
     }
-    GuardExpansionCaverna expansion = preparar_expansion_caverna(columna, fila, 1, 1, false);
+    RespaldoExpansionCaverna expansion = preparar_expansion_caverna(columna, fila, 1, 1, false);
     confirmar_expansion_caverna(expansion);
 
     if (!mapa_actual->esta_dentro(columna, fila) || casilla_es_perimetro_protegido(columna, fila) ||
@@ -418,7 +385,7 @@ void LienzoDeEdicion::colocar_estampa_en(int columna, int fila) {
         return;
     }
 
-    GuardExpansionCaverna expansion = preparar_expansion_caverna(
+    RespaldoExpansionCaverna expansion = preparar_expansion_caverna(
         columna,
         fila,
         definicion_estampa->ancho_casillas,
@@ -458,7 +425,7 @@ void LienzoDeEdicion::colocar_entidad_en(int columna, int fila) {
         ajustar_posicion_entrada_caverna(ancho_defecto, columna_colocacion, fila_colocacion);
     }
 
-    GuardExpansionCaverna expansion = preparar_expansion_caverna(
+    RespaldoExpansionCaverna expansion = preparar_expansion_caverna(
         columna_colocacion,
         fila_colocacion,
         ancho_defecto,
@@ -534,7 +501,7 @@ void LienzoDeEdicion::finalizar_arrastre_entidad() {
         }
     }
 
-    GuardExpansionCaverna expansion = preparar_expansion_caverna(
+    RespaldoExpansionCaverna expansion = preparar_expansion_caverna(
         columna_objetivo,
         fila_objetivo,
         ancho_entidad,

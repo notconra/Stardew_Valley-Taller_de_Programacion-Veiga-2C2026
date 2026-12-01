@@ -8,13 +8,13 @@
 #include <QWidget>
 #include <cstdint>
 #include <map>
-#include <optional>
 
 #include "catalogo_de_estampas.h"
 #include "catalogo_de_terrenos.h"
 #include "direccion.h"
 #include "mapa_editable.h"
 #include "renderizador_de_lienzo.h"
+#include "respaldo_expansion_caverna.h"
 #include "tipo_entidad.h"
 #include "tipo_herramienta_editor.h"
 
@@ -22,30 +22,6 @@ class LienzoDeEdicion : public QWidget {
     Q_OBJECT
 
 private:
-    class GuardExpansionCaverna {
-    private:
-        MapaEditable* mapa;
-        bool expandido;
-        int agregar_izquierda;
-        int agregar_arriba;
-        std::optional<MapaEditable> respaldo;
-        bool confirmado;
-
-    public:
-        GuardExpansionCaverna(
-            MapaEditable* mapa_objetivo, bool fue_expandido, int columnas_izquierda,
-            int filas_arriba, std::optional<MapaEditable> mapa_respaldo);
-        ~GuardExpansionCaverna();
-
-        GuardExpansionCaverna(const GuardExpansionCaverna&) = delete;
-        GuardExpansionCaverna& operator=(const GuardExpansionCaverna&) = delete;
-
-        bool fue_expandido() const;
-        int columnas_agregadas_izquierda() const;
-        int filas_agregadas_arriba() const;
-        void confirmar();
-    };
-
     static constexpr int MARGEN_INFINITO_CAVERNA = 6;
     static constexpr int PASO_EXPANSION_CAVERNA = 4;
     static constexpr int TAMANO_CASILLA_DEFECTO_PX = 28;
@@ -85,9 +61,9 @@ private:
     bool calcular_expansion_caverna(
         int columna, int fila, int ancho, int alto, int& agregar_izquierda, int& agregar_arriba,
         int& agregar_derecha, int& agregar_abajo) const;
-    GuardExpansionCaverna preparar_expansion_caverna(
+    RespaldoExpansionCaverna preparar_expansion_caverna(
         int& columna, int& fila, int ancho, int alto, bool guardar_respaldo);
-    void confirmar_expansion_caverna(GuardExpansionCaverna& expansion);
+    void confirmar_expansion_caverna(RespaldoExpansionCaverna& expansion);
     void ajustar_posicion_entrada_caverna(int ancho, int& columna, int& fila) const;
     void notificar_cambio_en_mapa();
 
