@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <utility>
@@ -9,15 +10,7 @@
 
 #include "../azar.h"
 
-constexpr uint8_t HORA_QUIETOS = 19;
-constexpr uint8_t HORA_DORMIR = 20;
-constexpr int TICKS_DECISION_MIN = 40;
-constexpr int TICKS_DECISION_MAX = 100;
-constexpr int PROBABILIDAD_QUIETO = 4;
-constexpr int PROBABILIDAD_ACCION_MAX = 10;
-constexpr int CANTIDAD_DIRECCIONES = 4;
-
-const std::map<Direccion, std::pair<int, int>> DESPLAZAMIENTOS_POR_DIRECCION{
+const std::map<Direccion, std::pair<int, int>> GestorDeAnimales::DESPLAZAMIENTOS_POR_DIRECCION = {
     {Direccion::ARRIBA, {0, -1}},
     {Direccion::ABAJO, {0, 1}},
     {Direccion::IZQUIERDA, {-1, 0}},
@@ -342,6 +335,75 @@ int GestorDeAnimales::cantidad_de(TipoAnimal tipo) const {
     return tipo == TipoAnimal::VACA ? cantidad_vacas() : cantidad_gallinas();
 }
 
+bool GestorDeAnimales::puede_colocarse_en_mapa(
+    const Animal& animal, int ancho_mapa, int alto_mapa) const {
+    return static_cast<int>(animal.columna) + animal.ancho_en_casillas <= ancho_mapa &&
+           static_cast<int>(animal.fila) + animal.alto_en_casillas <= alto_mapa &&
+           puede_ubicarse(animal);
+}
+
+std::optional<EstadoAnimal> GestorDeAnimales::colocar_vaca(
+    const Casilla& casilla, uint8_t variante, int ancho_mapa, int alto_mapa) {
+    if (casilla.columna < 0 || casilla.fila < 0) {
+        return std::nullopt;
+    }
+    const uint32_t id = siguiente_id;
+    Vaca vaca(
+        id,
+        static_cast<uint32_t>(casilla.columna),
+        static_cast<uint32_t>(casilla.fila),
+        variante);
+    if (!puede_colocarse_en_mapa(vaca, ancho_mapa, alto_mapa)) {
+        return std::nullopt;
+    }
+    ++siguiente_id;
+    ocupar_colisiones(vaca);
+    vacas.emplace(id, vaca);
+    return estado_de(vaca);
+}
+
+std::optional<EstadoAnimal> GestorDeAnimales::colocar_gallina(
+    const Casilla& casilla, uint8_t variante, int ancho_mapa, int alto_mapa) {
+    if (casilla.columna < 0 || casilla.fila < 0) {
+        return std::nullopt;
+    }
+    const uint32_t id = siguiente_id;
+    Gallina gallina(
+        id,
+        static_cast<uint32_t>(casilla.columna),
+        static_cast<uint32_t>(casilla.fila),
+        variante);
+    if (!puede_colocarse_en_mapa(gallina, ancho_mapa, alto_mapa)) {
+        return std::nullopt;
+    }
+    ++siguiente_id;
+    ocupar_colisiones(gallina);
+    gallinas.emplace(id, gallina);
+    return estado_de(gallina);
+}
+
+std::optional<uint32_t> GestorDeAnimales::quitar_ultima_vaca() {
+    if (vacas.empty()) {
+        return std::nullopt;
+    }
+    const auto ultimo = std::prev(vacas.end());
+    const uint32_t id = ultimo->first;
+    liberar_colisiones(ultimo->second);
+    vacas.erase(ultimo);
+    return id;
+}
+
+std::optional<uint32_t> GestorDeAnimales::quitar_ultima_gallina() {
+    if (gallinas.empty()) {
+        return std::nullopt;
+    }
+    const auto ultimo = std::prev(gallinas.end());
+    const uint32_t id = ultimo->first;
+    liberar_colisiones(ultimo->second);
+    gallinas.erase(ultimo);
+    return id;
+}
+
 std::optional<EstadoAnimal> GestorDeAnimales::agregar_cerca_de(
     TipoAnimal tipo, int columna, int fila, int ancho_mapa, int alto_mapa) {
     const bool es_vaca = (tipo == TipoAnimal::VACA);
@@ -366,8 +428,8 @@ std::optional<EstadoAnimal> GestorDeAnimales::agregar_cerca_de(
     const uint8_t variante = es_vaca ? sortear_variante_vaca() : sortear_variante_gallina();
     for (const Casilla& casilla : casillas) {
         const std::optional<EstadoAnimal> agregado =
-            es_vaca ? colocar(vacas, casilla, variante, ancho_mapa, alto_mapa)
-                    : colocar(gallinas, casilla, variante, ancho_mapa, alto_mapa);
+            es_vaca ? colocar_vaca(casilla, variante, ancho_mapa, alto_mapa)
+                    : colocar_gallina(casilla, variante, ancho_mapa, alto_mapa);
         if (agregado.has_value()) {
             return agregado;
         }
@@ -376,7 +438,7 @@ std::optional<EstadoAnimal> GestorDeAnimales::agregar_cerca_de(
 }
 
 std::optional<uint32_t> GestorDeAnimales::quitar_ultimo(TipoAnimal tipo) {
-    return tipo == TipoAnimal::VACA ? quitar_el_ultimo_de(vacas) : quitar_el_ultimo_de(gallinas);
+    return tipo == TipoAnimal::VACA ? quitar_ultima_vaca() : quitar_ultima_gallina();
 }
 
 int GestorDeAnimales::cantidad_vacas_listas_para_ordeniar() const {
