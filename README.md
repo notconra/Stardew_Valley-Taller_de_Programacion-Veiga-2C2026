@@ -228,10 +228,10 @@ Las imágenes, los mapas, los sonidos y las fuentes son los del Stardew Valley o
 <div align="center">
 <table>
 <tr>
-<td align="center" width="25%"><a href="https://github.com/BrendaBarletta"><img src="docs/equipo/barletta.jpeg" width="130" alt="Barletta Brenda"></a><br><b>Barletta Brenda</b><br><a href="https://github.com/BrendaBarletta">@BrendaBarletta</a></td>
-<td align="center" width="25%"><a href="https://github.com/DNL-DCMP"><img src="docs/equipo/docampo.jpeg" width="130" alt="Docampo Torrico Daniel Rodolfo"></a><br><b>Docampo Torrico<br>Daniel Rodolfo</b><br><a href="https://github.com/DNL-DCMP">@DNL-DCMP</a></td>
-<td align="center" width="25%"><a href="https://github.com/notconra"><img src="docs/equipo/garcia-palau.jpeg" width="130" alt="Garcia Palau Conrado"></a><br><b>Garcia Palau Conrado</b><br><a href="https://github.com/notconra">@notconra</a></td>
-<td align="center" width="25%"><a href="https://github.com/TuteSword"><img src="docs/equipo/vezzulla.jpeg" width="130" alt="Vezzulla Juan Mateo"></a><br><b>Vezzulla Juan Mateo</b><br><a href="https://github.com/TuteSword">@TuteSword</a></td>
+<td align="center" valign="top" width="25%"><a href="https://github.com/BrendaBarletta"><img src="docs/equipo/barletta-cuadrada.jpeg" width="130" height="130" alt="Barletta Brenda"></a><br><b>Barletta<br>Brenda</b><br><a href="https://github.com/BrendaBarletta">@BrendaBarletta</a></td>
+<td align="center" valign="top" width="25%"><a href="https://github.com/DNL-DCMP"><img src="docs/equipo/docampo-cuadrada.jpeg" width="130" height="130" alt="Docampo Torrico Daniel Rodolfo"></a><br><b>Docampo Torrico<br>Daniel Rodolfo</b><br><a href="https://github.com/DNL-DCMP">@DNL-DCMP</a></td>
+<td align="center" valign="top" width="25%"><a href="https://github.com/notconra"><img src="docs/equipo/garcia-palau-cuadrada.jpeg" width="130" height="130" alt="Garcia Palau Conrado"></a><br><b>Garcia Palau<br>Conrado</b><br><a href="https://github.com/notconra">@notconra</a></td>
+<td align="center" valign="top" width="25%"><a href="https://github.com/TuteSword"><img src="docs/equipo/vezzulla-cuadrada.jpeg" width="130" height="130" alt="Vezzulla Juan Mateo"></a><br><b>Vezzulla<br>Juan Mateo</b><br><a href="https://github.com/TuteSword">@TuteSword</a></td>
 </tr>
 </table>
 
