@@ -1,10 +1,56 @@
-# Stardew Valley - Grupo 17
+<div align="center">
 
-Versión reducida y multijugador de Stardew Valley [1], desarrollada como Trabajo Práctico Final para la materia Taller de Programación (cátedra Veiga, 2do cuatrimestre 2026, codigo TA045) - Facultad de Ingeniería, Universidad de Buenos Aires.
+<a href="https://notconra.github.io/Stardew_Valley-Taller_de_Programacion-Veiga-2C2026/"><img src="docs/arte/logo_taller.png" alt="Stardew Taller" width="420"></a>
+
+# Stardew Valley · Grupo 17
+
+**Una versión multijugador de [Stardew Valley](https://www.stardewvalley.net/) para hasta 4 jugadores**<br>
+Cultivá, criá animales, comerciá con los vecinos y bajá a la mina.
+
+<br>
+
+<a href="https://notconra.github.io/Stardew_Valley-Taller_de_Programacion-Veiga-2C2026/"><img src="https://img.shields.io/badge/🌾%20VISITÁ%20NUESTRA%20PÁGINA-d9692b?style=for-the-badge&labelColor=8a4312" alt="Visitá nuestra página" height="64"></a>
+
+<br><br>
+
+<a href="https://notconra.github.io/Stardew_Valley-Taller_de_Programacion-Veiga-2C2026/#bajar"><img src="https://img.shields.io/badge/⬇%20Descargar%20el%20juego-2e7d32?style=for-the-badge" alt="Descargar el juego"></a>
+<a href="https://notconra.github.io/Stardew_Valley-Taller_de_Programacion-Veiga-2C2026/manual-de-usuario.html"><img src="https://img.shields.io/badge/📖%20Manual%20de%20usuario-2366bd?style=for-the-badge" alt="Manual de usuario"></a>
+<a href="https://notconra.github.io/Stardew_Valley-Taller_de_Programacion-Veiga-2C2026/documentacion-tecnica.html"><img src="https://img.shields.io/badge/🧩%20Documentación%20técnica-6a1b9a?style=for-the-badge" alt="Documentación técnica"></a>
+<a href="https://notconra.github.io/Stardew_Valley-Taller_de_Programacion-Veiga-2C2026/manual-de-proyecto.html"><img src="https://img.shields.io/badge/📋%20Manual%20de%20proyecto-8a4312?style=for-the-badge" alt="Manual de proyecto"></a>
+
+<br><br>
+
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)
+![SDL2](https://img.shields.io/badge/SDL2-gráficos%20y%20sonido-1b5e20)
+![Qt6](https://img.shields.io/badge/Qt-6-41CD52?logo=qt&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-166%20GoogleTest-brightgreen)
+![Plataforma](https://img.shields.io/badge/Linux-Ubuntu%20%2F%20Debian-E95420?logo=linux&logoColor=white)
+
+<br>
+
+<img src="docs/capturas/01-granja.png" alt="La granja" width="720">
+
+</div>
+
+Trabajo Práctico Final de **Taller de Programación** (cátedra Veiga, 2do cuatrimestre 2026, código TA045) - Facultad de Ingeniería, Universidad de Buenos Aires.
 
 El proyecto consta de tres aplicaciones: un **servidor** con la lógica de todas las partidas, un **cliente** (lobby en Qt y juego en SDL) y un **editor de mundos** en Qt.
 
-## Instalación
+---
+
+
+Hay más capturas y la explicación de cada pantalla en el [manual de usuario](https://notconra.github.io/Stardew_Valley-Taller_de_Programacion-Veiga-2C2026/manual-de-usuario.html).
+
+---
+
+##  Instalación
+
+Bajá el proyecto ([descargar el .zip](https://github.com/notconra/Stardew_Valley-Taller_de_Programacion-Veiga-Grupo_17/archive/HEAD.zip)) o clonalo:
+
+```bash
+git clone https://github.com/notconra/Stardew_Valley-Taller_de_Programacion-Veiga-Grupo_17.git
+cd Stardew_Valley-Taller_de_Programacion-Veiga-Grupo_17
+```
 
 El script `instalar.sh` instala las dependencias del sistema (SDL2, Qt 6, CMake, GoogleTest, etc.), compila el proyecto, corre los tests y copia los binarios, los assets y la configuración a los directorios estándar:
 
@@ -72,7 +118,8 @@ Desde la raíz del repo (los programas buscan `Assets/` en la carpeta actual):
 ./build/client config/cliente.toml
 ./build/editor
 ```
-La linea ./build/client config/cliente.toml se puede correr con --id <N> para tener más de un cliente corriendo al mismo tiempo.
+
+El cliente se puede correr con `--id <N>` para tener más de uno al mismo tiempo en la misma máquina: `./build/client config/cliente.toml --id 2`.
 
 Con el juego instalado, se usan los lanzadores: `stardew-valley-g17-servidor`, `stardew-valley-g17-cliente` y `stardew-valley-g17-editor`.
 
@@ -147,6 +194,8 @@ Los tests del protocolo usan GoogleTest con un socket falso en memoria (166 test
 make test
 ```
 
+---
+
 ## Créditos
 
 ### Sockets
@@ -172,13 +221,26 @@ Las clases `Thread` y `Queue` están basadas en el código provisto por la cáte
 
 Las imágenes, los mapas, los sonidos y las fuentes son los del Stardew Valley original, de ConcernedApe. Es un proyecto académico sin fines de lucro y no es un producto oficial de Stardew Valley.
 
+---
+
 ## Integrantes
 
-- Barletta Brenda
-- Docampo Torrico Daniel Rodolfo
-- Garcia Palau Conrado
-- Vezzulla Juan Mateo
+<div align="center">
+<table>
+<tr>
+<td align="center" width="25%"><a href="https://github.com/BrendaBarletta"><img src="docs/equipo/barletta.jpeg" width="130" alt="Barletta Brenda"></a><br><b>Barletta Brenda</b><br><a href="https://github.com/BrendaBarletta">@BrendaBarletta</a></td>
+<td align="center" width="25%"><a href="https://github.com/DNL-DCMP"><img src="docs/equipo/docampo.jpeg" width="130" alt="Docampo Torrico Daniel Rodolfo"></a><br><b>Docampo Torrico<br>Daniel Rodolfo</b><br><a href="https://github.com/DNL-DCMP">@DNL-DCMP</a></td>
+<td align="center" width="25%"><a href="https://github.com/notconra"><img src="docs/equipo/garcia-palau.jpeg" width="130" alt="Garcia Palau Conrado"></a><br><b>Garcia Palau Conrado</b><br><a href="https://github.com/notconra">@notconra</a></td>
+<td align="center" width="25%"><a href="https://github.com/TuteSword"><img src="docs/equipo/vezzulla.jpeg" width="130" alt="Vezzulla Juan Mateo"></a><br><b>Vezzulla Juan Mateo</b><br><a href="https://github.com/TuteSword">@TuteSword</a></td>
+</tr>
+</table>
 
-## Referencias
+**Grupo 17 · Taller de Programación · Cátedra Veiga · FIUBA · 2026**
+
+<a href="https://notconra.github.io/Stardew_Valley-Taller_de_Programacion-Veiga-2C2026/"><img src="docs/arte/logo_taller.png" alt="Stardew Taller" width="200"></a>
+
+</div>
+
+##  Referencias
 
 [1] Stardew Valley: https://www.stardewvalley.net/
